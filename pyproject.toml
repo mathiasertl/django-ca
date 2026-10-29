@@ -605,6 +605,10 @@ conflicts = [
         { group = "pydantic2.14" },
     ],
 ]
+cache-keys = [
+    { file = "pyproject.toml" },
+    { env = "SETUPTOOLS_SCM_PRETEND_VERSION" },
+]
 
 [dependency-groups]
 dev = [
