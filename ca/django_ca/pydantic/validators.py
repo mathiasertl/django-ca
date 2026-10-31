@@ -15,10 +15,11 @@
 
 import base64
 import binascii
+import ipaddress
 import json
 from collections.abc import Callable, Iterable, Sequence
 from datetime import UTC, datetime, timedelta
-from typing import Any, Literal, TypeVar
+from typing import TYPE_CHECKING, Any, Literal, TypeVar
 from urllib.parse import urlsplit
 
 import idna
@@ -33,6 +34,9 @@ from django_ca.constants import (
     SIGNATURE_HASH_ALGORITHM_NAMES,
     SIGNATURE_HASH_ALGORITHM_NAMES_WITH_LEGACY,
 )
+
+if TYPE_CHECKING:
+    from django_ca.pydantic import GeneralNameModel
 
 T = TypeVar("T")
 
@@ -88,6 +92,19 @@ def bytes_to_base64_str_validator(value: object) -> object:
     if isinstance(value, bytes):
         return base64.b64encode(value).decode(encoding="ascii")
     return value
+
+
+def certificate_constraints_validator(model: "GeneralNameModel") -> "GeneralNameModel":
+    """Validate certificate constraints settings (CA_PERMIT_NAMES/CA_PROHIBIT_NAMES and EXTEND-variants)."""
+    if model.type in ("DNS", "URI"):
+        assert isinstance(model.value, str)  # only to make mypy happy
+        model.value = model.value.lstrip("*").strip()
+    elif model.type == "IP":
+        if isinstance(model.value, ipaddress.IPv4Address | ipaddress.IPv6Address):
+            model.value = ipaddress.ip_network(model.value)  # /32 or /128
+    elif model.type != "email":  # we don't need to modify emails
+        raise ValueError(f"{model.type}: Unsupported value ")
+    return model
 
 
 def crl_scope_validator(
