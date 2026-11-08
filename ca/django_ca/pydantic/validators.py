@@ -124,6 +124,7 @@ def dns_validator(name: str) -> str:
         '*.xn--exmple-cua.com'
     """
     try:
+        name = name.lower()
         if name.startswith("*."):
             return f"*.{idna.encode(name[2:]).decode('utf-8')}"
         if name.startswith("."):
@@ -160,7 +161,7 @@ def email_validator(addr: str) -> str:
         raise ValueError(f"{addr}: node part is empty")
 
     try:
-        domain = idna.encode(domain).decode("utf-8")
+        domain = idna.encode(domain).decode("utf-8").lower()
     except idna.IDNAError as ex:
         raise ValueError(f"Invalid domain: {domain}: {ex}") from ex
 
