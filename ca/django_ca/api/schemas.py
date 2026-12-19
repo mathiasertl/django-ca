@@ -71,14 +71,9 @@ class CertificateAuthorityUpdateSchema(ModelSchema):
     class Meta:
         model = CertificateAuthority
         fields = (
-            "name",
             "caa_identity",
             "website",
             "terms_of_service",
-            "sign_authority_information_access",
-            "sign_certificate_policies",
-            "sign_crl_distribution_points",
-            "sign_issuer_alternative_name",
             "ocsp_responder_key_validity",
             "ocsp_response_validity",
             "acme_enabled",
@@ -102,7 +97,7 @@ class CertificateOrderSchema(ModelSchema):
 
     class Meta:
         model = CertificateOrder
-        fields = sorted(["created", "updated", "slug", "status"])
+        fields = sorted(["slug", "status"])
 
 
 class CertificateFilterSchema(Schema):
