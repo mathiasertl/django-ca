@@ -249,18 +249,18 @@ def test_ca_default_hostname(ca_name: str) -> None:
         verify_kwargs = {"cert": cert, "trusted": (root_path,), "untrusted": (intermediate_path,)}
 
         with crl(root) as (root_crl_path, _):
-            verify("-crl_check {cert}", crl_path=[root_crl_path, intermediate_crl_path], **verify_kwargs)
-            verify("-crl_check_all {cert}", crl_path=[root_crl_path, intermediate_crl_path], **verify_kwargs)
+            verify("-crl_check {cert}", crl_path=[root_crl_path, intermediate_crl_path], **verify_kwargs)  # type: ignore[arg-type]
+            verify("-crl_check_all {cert}", crl_path=[root_crl_path, intermediate_crl_path], **verify_kwargs)  # type: ignore[arg-type]
 
         with crl(root, only_contains_user_certs=True) as (root_crl_path, _):  # test user-only CRL
-            verify("-crl_check {cert}", crl_path=[root_crl_path, intermediate_crl_path], **verify_kwargs)
+            verify("-crl_check {cert}", crl_path=[root_crl_path, intermediate_crl_path], **verify_kwargs)  # type: ignore[arg-type]
             # crl_check_all does not work,  b/c the scope  is only "user"
             verify(
                 "-crl_check_all {cert}",
                 crl_path=[root_crl_path, intermediate_crl_path],
                 code=2,
                 stderr="[dD]ifferent CRL scope",
-                **verify_kwargs,
+                **verify_kwargs,  # type: ignore[arg-type]
             )
 
 
