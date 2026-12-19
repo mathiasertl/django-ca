@@ -137,7 +137,8 @@ def openssl(command: str, *args: str, code: int = 0, **kwargs: str) -> None:
     command = command.format(*args, **kwargs)
     if kwargs.pop("verbose", False):
         print(f"openssl {command}")
-    proc = subprocess.run(["openssl", *shlex.split(command)], capture_output=True, check=False)
+    openssl_cmd = ["openssl", *shlex.split(command)]
+    proc = subprocess.run(openssl_cmd, capture_output=True, check=False)
     stdout = proc.stdout.decode("utf-8")
     stderr = proc.stderr.decode("utf-8")
     assert proc.returncode == code, f"### stdout: {stdout}\n### stderr: {stderr}"
@@ -150,12 +151,30 @@ def openssl(command: str, *args: str, code: int = 0, **kwargs: str) -> None:
 def verify(
     command: str,
     *args: str,
+    trusted: Iterable[str] | None = None,
     untrusted: Iterable[str] | None = None,
     crl_path: Iterable[str] | None = None,
     code: int = 0,
     **kwargs: str,
 ) -> None:
-    """Run openssl verify."""
+    """Run `openssl verify`.
+
+    Parameters
+    ----------
+    command : str
+        The command to run.
+    trusted : Iterable[str] or None
+        A file of trusted certificates.
+    untrusted : Iterable[str] or None
+        A file of untrusted certificates to use for chain building.
+    crl_path : Iterable[str] or None
+        The file with one or more CRLs in PEM or DER format.
+    code : int, optional
+        The expected error code.
+    """
+    if trusted:
+        trusted_args = " ".join(f"-trusted {path}" for path in trusted)
+        command = f"{trusted_args} {command}"
     if untrusted:
         untrusted_args = " ".join(f"-untrusted {path}" for path in untrusted)
         command = f"{untrusted_args} {command}"
@@ -216,27 +235,32 @@ def test_root_ca_cert(ca_name: str) -> None:
 
 def test_ca_default_hostname(ca_name: str) -> None:
     """Test that CA_DEFAULT_HOSTNAME does not lead to problems."""
-    ca = init_ca(ca_name)
+    root = init_ca(ca_name)
+    intermediate = init_ca(f"{ca_name}_child", parent=root, path_length=1)
     # Root CAs have no CRLDistributionPoints
-    assert ExtensionOID.CRL_DISTRIBUTION_POINTS not in ca.extensions
+    assert ExtensionOID.CRL_DISTRIBUTION_POINTS not in root.extensions
 
-    with dumped(ca) as paths, sign_cert(ca) as cert:
-        with crl(ca) as (crl_path, crl_parsed):  # test global CRL
-            assert_no_issuing_distribution_point(crl_parsed)
-            verify("-trusted {0} -crl_check {cert}", *paths, crl_path=[crl_path], cert=cert)
-            verify("-trusted {0} -crl_check_all {cert}", *paths, crl_path=[crl_path], cert=cert)
+    with (
+        crl(intermediate) as (intermediate_crl_path, intermediate_crl_parsed),
+        dumped(root, intermediate) as (root_path, intermediate_path),
+        sign_cert(intermediate) as cert,
+    ):
+        assert_no_issuing_distribution_point(intermediate_crl_parsed)
+        verify_kwargs = {"cert": cert, "trusted": (root_path,), "untrusted": (intermediate_path,)}
 
-        with crl(ca, only_contains_user_certs=True) as (crl_path, crl_parsed):  # test user-only CRL
-            assert_scope(crl_parsed, user=True)
-            verify("-trusted {0} -crl_check {cert}", *paths, crl_path=[crl_path], cert=cert)
+        with crl(root) as (root_crl_path, _):
+            verify("-crl_check {cert}", crl_path=[root_crl_path, intermediate_crl_path], **verify_kwargs)
+            verify("-crl_check_all {cert}", crl_path=[root_crl_path, intermediate_crl_path], **verify_kwargs)
+
+        with crl(root, only_contains_user_certs=True) as (root_crl_path, _):  # test user-only CRL
+            verify("-crl_check {cert}", crl_path=[root_crl_path, intermediate_crl_path], **verify_kwargs)
             # crl_check_all does not work,  b/c the scope  is only "user"
             verify(
-                "-trusted {0} -crl_check_all {cert}",
-                *paths,
-                crl_path=[crl_path],
-                cert=cert,
+                "-crl_check_all {cert}",
+                crl_path=[root_crl_path, intermediate_crl_path],
                 code=2,
                 stderr="[dD]ifferent CRL scope",
+                **verify_kwargs,
             )
 
 
