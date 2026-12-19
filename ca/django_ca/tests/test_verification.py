@@ -140,7 +140,7 @@ def openssl(command: str, *args: str, code: int = 0, **kwargs: str) -> None:
     proc = subprocess.run(["openssl", *shlex.split(command)], capture_output=True, check=False)
     stdout = proc.stdout.decode("utf-8")
     stderr = proc.stderr.decode("utf-8")
-    assert proc.returncode == code, stderr
+    assert proc.returncode == code, f"### stdout: {stdout}\n### stderr: {stderr}"
     if isinstance(exp_stdout, str):
         assert re.search(exp_stdout, stdout) is not None, stdout
     if isinstance(exp_stderr, str):
