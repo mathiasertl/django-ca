@@ -303,7 +303,7 @@ class ExtensionField(models.JSONField, Generic[ExtensionTypeTypeVar, ExtensionMo
         def __set__(
             self,
             instance: Any,
-            value: x509.Extension[ExtensionTypeTypeVar]
+            value: x509.Extension[ExtensionTypeTypeVar]  # type: ignore[override]
             | ExtensionModelTypeVar
             | SerializedPydanticExtension
             | None,
