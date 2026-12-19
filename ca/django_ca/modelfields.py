@@ -186,7 +186,7 @@ class LazyBinaryField(
     def __init__(self, *args: object, **kwargs: object) -> None:
         kwargs.setdefault("editable", True)
         # TYPEHINT NOTE: args/kwargs is hinted to object, django-stubs knows more specific types for arguments
-        super().__init__(*args, **kwargs)  # type: ignore[arg-type]
+        super().__init__(*args, **kwargs)  # type: ignore[call-overload]
 
     def deconstruct(self) -> tuple[str, str, Sequence[str], dict[str, str]]:
         """Used in migrations."""
@@ -311,7 +311,7 @@ class ExtensionField(models.JSONField, Generic[ExtensionTypeTypeVar, ExtensionMo
         def __set__(
             self,
             instance: object,
-            value: x509.Extension[ExtensionTypeTypeVar]
+            value: x509.Extension[ExtensionTypeTypeVar]  # type: ignore[override]
             | ExtensionModelTypeVar
             | SerializedPydanticExtension
             | None,

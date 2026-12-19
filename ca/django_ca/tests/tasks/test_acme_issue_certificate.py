@@ -401,7 +401,7 @@ def test_signing_error(
     )
     assert caplog.record_tuples[1] == ("django_ca.tasks", logging.ERROR, "Error issuing certificate.")
     assert caplog.records[1].exc_info is not None
-    assert str(caplog.records[1].exc_info[1]) == message
+    assert str(caplog.records[1].exc_info[1]) == message  # type: ignore[index]
 
     # No certificate was issued and the order is marked as invalid (RFC 8555, section 7.1.6).
     acme_order.refresh_from_db()
@@ -431,7 +431,7 @@ def test_error_after_signing(
         acme_issue_certificate(task_args)
 
     assert caplog.records[1].exc_info is not None
-    assert str(caplog.records[1].exc_info[1]) == message
+    assert str(caplog.records[1].exc_info[1]) == message  # type: ignore[index]
 
     # The certificate was signed, but must not be stored in the database, as the order is invalid.
     assert Certificate.objects.count() == 0
