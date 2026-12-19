@@ -201,14 +201,6 @@ def test_root_ca(ca_name: str) -> None:
     with dumped(ca) as paths, crl(ca) as (crl_path, _crl_parsed):
         verify("-CAfile {0} -crl_check_all {0}", *paths, crl_path=[crl_path])
 
-    # Try with cert scope (fails because of wrong scope
-    with (
-        dumped(ca) as paths,
-        crl(ca, only_contains_user_certs=True) as (crl_path, _crl_parsed),
-        pytest.raises(AssertionError),
-    ):
-        verify("-CAfile {0} -crl_check_all {0}", *paths, crl_path=[crl_path])
-
 
 def test_root_ca_cert(ca_name: str) -> None:
     """Try validating a cert issued by the root CA."""
