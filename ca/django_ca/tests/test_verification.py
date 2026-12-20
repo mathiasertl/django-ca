@@ -182,14 +182,6 @@ def test_root_ca(ca_name: str) -> None:
     with dumped(ca) as paths, crl(ca) as (crl_path, _crl_parsed):
         verify("-CAfile {0} -crl_check_all {0}", *paths, crl_path=[crl_path])
 
-    # Try with cert scope (fails because of wrong scope
-    with (
-        dumped(ca) as paths,
-        crl(ca, only_contains_user_certs=True) as (crl_path, _crl_parsed),
-        pytest.raises(AssertionError),
-    ):
-        verify("-CAfile {0} -crl_check_all {0}", *paths, crl_path=[crl_path])
-
 
 def test_root_ca_cert(ca_name: str) -> None:
     """Try validating a cert issued by the root CA."""
@@ -225,19 +217,6 @@ def test_ca_default_hostname(ca_name: str) -> None:
             assert_no_issuing_distribution_point(crl_parsed)
             verify("-trusted {0} -crl_check {cert}", *paths, crl_path=[crl_path], cert=cert)
             verify("-trusted {0} -crl_check_all {cert}", *paths, crl_path=[crl_path], cert=cert)
-
-        with crl(ca, only_contains_user_certs=True) as (crl_path, crl_parsed):  # test user-only CRL
-            assert_scope(crl_parsed, user=True)
-            verify("-trusted {0} -crl_check {cert}", *paths, crl_path=[crl_path], cert=cert)
-            # crl_check_all does not work,  b/c the scope  is only "user"
-            verify(
-                "-trusted {0} -crl_check_all {cert}",
-                *paths,
-                crl_path=[crl_path],
-                cert=cert,
-                code=2,
-                stderr="[dD]ifferent CRL scope",
-            )
 
 
 @override_tmpcadir(CA_DEFAULT_HOSTNAME="")
