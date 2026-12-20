@@ -30,6 +30,7 @@ from django_ca.management.mixins import OutputCertificateMixin
 from django_ca.models import Certificate, CertificateAuthority, Watcher
 from django_ca.profiles import profiles
 from django_ca.typehints import ConfigurableExtension, SignatureHashAlgorithm
+from django_ca.validation.certificate_constraints import NameForbiddenError, validate_certificate_constraints
 
 
 class Command(OutputCertificateMixin, BaseSignCertCommand):
@@ -152,6 +153,14 @@ https://django-ca.readthedocs.io/en/latest/extensions.html for more information.
                 "Must give at least a Common Name in --subject or one or more "
                 "--subject-alternative-name/--name arguments."
             )
+
+        try:
+            san_extension = next(
+                (ext for ext in cert_extensions if isinstance(ext.value, x509.SubjectAlternativeName)), None
+            )
+            validate_certificate_constraints(subject, san_extension)
+        except NameForbiddenError as ex:
+            raise CommandError(str(ex)) from ex
 
         # Read the CSR
         if csr_path == "-":

@@ -51,6 +51,7 @@ from django_ca.typehints import (
     SignatureHashAlgorithm,
 )
 from django_ca.utils import format_general_name, parse_general_name
+from django_ca.validation.certificate_constraints import NameForbiddenError, validate_certificate_constraints
 
 
 class Command(
@@ -505,6 +506,7 @@ class Command(
                 ),
                 constants.EXTENSION_DEFAULT_CRITICAL[ExtensionOID.POLICY_CONSTRAINTS],
             )
+
         # Add the Subject Alternative Name extension
         if subject_alternative_name is not None:
             self.add_extension(
@@ -512,6 +514,14 @@ class Command(
                 subject_alternative_name,
                 subject_alternative_name_critical,
             )
+
+        try:
+            san_extension = next(
+                (ext for ext in ca_extensions if isinstance(ext.value, x509.SubjectAlternativeName)), None
+            )
+            validate_certificate_constraints(subject, san_extension)
+        except NameForbiddenError as ex:
+            raise CommandError(str(ex)) from ex
 
         # Add extensions for signing new certificates
         sign_authority_information_access_ext = None

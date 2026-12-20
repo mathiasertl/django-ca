@@ -295,10 +295,9 @@ class BaseSignCommand(BaseCommand, metaclass=abc.ABCMeta):
         critical: bool,
     ) -> None:
         """Shortcut for adding the given extension value to the list of extensions."""
-        extensions.append(
-            # TYPEHINT NOTE: list has Extension[A] | Extension[B], but value has Extension[A | B].
-            x509.Extension(oid=value.oid, critical=critical, value=value)  # type: ignore[arg-type]
-        )
+        extension = x509.Extension(oid=value.oid, critical=critical, value=value)
+        # TYPEHINT NOTE: list has Extension[A] | Extension[B], but value has Extension[A | B].
+        extensions.append(extension)  # type: ignore[arg-type]
 
     def add_extended_key_usage_group(self, parser: CommandParser) -> None:
         """Add argument group for the Extended Key Usage extension."""
