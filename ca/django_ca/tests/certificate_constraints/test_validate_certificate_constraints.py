@@ -32,7 +32,6 @@ def name_constraint_settings(settings: Settings) -> None:
         dns(".subdomains.prohibited"),
         dns("hostname.prohibited"),
         uri("https://EXAMPLE.COM"),  # upper-case, to assert that casing doesn't matter
-        # uri("https://*.example.net"),
     ]
     settings.CA_PERMIT_NAMES = [
         ip(ipaddress.IPv4Network("10.0.0.0/24")),
@@ -40,6 +39,8 @@ def name_constraint_settings(settings: Settings) -> None:
         dns(".subdomains.allowed"),  # allow only subdomains
         dns("hostname.allowed"),  # allow hostname and any subdomain
         uri("https://example.org"),
+        # Wildcard URIs are not yet supported - Our pydantic models don't allow it.
+        # uri("https://.example.net"),
     ]
 
 
@@ -97,13 +98,21 @@ def test_validate_not_permitted_dns(domain: str) -> None:
         validate_certificate_constraints(None, san)
 
 
-@pytest.mark.parametrize(
-    "domain", ("https://foo.example.org", "https://BAR.EXAMPLE.ORG", "https://FOO.BAR.example.ORG.")
-)
-def test_validate_permitted_uri(domain: str) -> None:
+@pytest.mark.parametrize("raw_uri", ("https://example.org", "https://EXAMPLE.ORG"))
+def test_validate_permitted_uri(raw_uri: str) -> None:
     """Validate permitted URIs."""
-    san = subject_alternative_name(uri(domain), critical=True)
+    san = subject_alternative_name(uri(raw_uri), critical=True)
     validate_certificate_constraints(None, san)
+
+
+@pytest.mark.parametrize("raw_uri", ("https://example.com", "https://EXAMPLE.COM", "htts://test.example.org"))
+def test_validate_not_permitted_uri(raw_uri: str) -> None:
+    """Validate not permitted URIs."""
+    san = subject_alternative_name(uri(raw_uri), critical=True)
+    with pytest.raises(
+        NameForbiddenError, match=rf"^{raw_uri}: URI host is not within any permitted subtree\.$"
+    ):
+        validate_certificate_constraints(None, san)
 
 
 @pytest.mark.parametrize("raw_uri", ("http://[::1/", "http://[::1"))

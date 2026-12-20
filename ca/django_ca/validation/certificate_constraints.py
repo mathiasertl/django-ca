@@ -146,7 +146,15 @@ def _normalize_uri(constraints: Iterable[GeneralNameModel]) -> tuple[str, ...]:
     pattern. Host names are case-insensitive, so constraints are lower-cased. Constraints of
     other types are skipped.
     """
-    return tuple(str(c.value) for c in constraints if c.type == "URI")
+    uris = []
+    for constraint in constraints:
+        if constraint.type != "URI":
+            continue
+        parsed = urlsplit(str(constraint.value))
+        if parsed.hostname is None:
+            raise ValueError(f"{constraint}: URL constraint contains no hostname.")
+        uris.append(parsed.hostname)
+    return tuple(uris)
 
 
 def _uri_host(uri: str) -> str:
@@ -212,12 +220,13 @@ def validate_uri(uri: str, permitted: tuple[str, ...], prohibited: tuple[str, ..
     if not permitted and not prohibited:
         return
 
+    error = "URI host is not within any permitted subtree."
     for subtree in prohibited:
         if _uri_host_in_subtree(host, subtree):
-            raise NameForbiddenError(f"{uri}: URI host is within prohibited subtree '{subtree}'.")
+            raise NameForbiddenError(f"{uri}: {error}")
 
     if permitted and not any(_uri_host_in_subtree(host, subtree) for subtree in permitted):
-        raise NameForbiddenError(f"{uri}: URI host is not within any permitted subtree.")
+        raise NameForbiddenError(f"{uri}: {error}")
 
 
 def _normalize_email(constraints: Iterable[GeneralNameModel]) -> tuple[str, ...]:
