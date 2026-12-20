@@ -1,6 +1,11 @@
 name: Docker
 on:
   push:
+    branches:
+      - main
+      - "release/*"
+    tags:
+      - "*"
   pull_request:
 
 env:
