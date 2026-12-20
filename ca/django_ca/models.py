@@ -108,6 +108,7 @@ from django_ca.utils import (
     int_to_hex,
     validate_public_key_parameters,
 )
+from django_ca.validation.certificate_constraints import validate_certificate_constraints
 
 if typing.TYPE_CHECKING:
     from django_stubs_ext.db.models import manager
@@ -897,6 +898,11 @@ class CertificateAuthority(X509CertMixin):  # type: ignore[django-manager-missin
         # Add mandatory end-entity certificate extensions (AuthorityKeyIdentifier, BasicConstraints and
         # SubjectKeyIdentifier)
         certificate_extensions = self.get_end_entity_certificate_extensions(public_key) + extensions
+        subject_alternative_name = next(
+            (ext for ext in certificate_extensions if isinstance(ext.value, x509.SubjectAlternativeName)),
+            None,
+        )
+        validate_certificate_constraints(subject, subject_alternative_name)
 
         pre_sign_cert.send(
             sender=self.__class__,

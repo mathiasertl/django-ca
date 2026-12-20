@@ -36,6 +36,7 @@ from django_ca.pydantic.type_aliases import DayValidator, PositiveTimedelta
 from django_ca.signals import pre_sign_cert
 from django_ca.typehints import ConfigurableExtension, ConfigurableExtensionDict, SignatureHashAlgorithm
 from django_ca.utils import merge_x509_names
+from django_ca.validation.certificate_constraints import validate_certificate_constraints
 
 if TYPE_CHECKING:
     from django_ca.models import CertificateAuthority
@@ -268,6 +269,12 @@ class Profile(ProfileConfigurationModel):
         certificate_extensions = ca.get_end_entity_certificate_extensions(public_key) + list(
             configurable_cert_extensions.values()
         )
+
+        subject_alternative_name = next(
+            (ext for ext in certificate_extensions if isinstance(ext.value, x509.SubjectAlternativeName)),
+            None,
+        )
+        validate_certificate_constraints(subject, subject_alternative_name)
 
         pre_sign_cert.send(
             sender=self.__class__,

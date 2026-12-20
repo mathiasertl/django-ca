@@ -49,6 +49,7 @@ from django_ca.typehints import (
     X509CertMixinTypeVar,
 )
 from django_ca.utils import int_to_hex, validate_hostname, validate_public_key_parameters
+from django_ca.validation.certificate_constraints import validate_certificate_constraints
 
 # https://mypy.readthedocs.io/en/latest/runtime_troubles.html
 if typing.TYPE_CHECKING:
@@ -469,6 +470,13 @@ class CertificateAuthorityManager(
 
         # Format extension values
         format_extensions(extensions_dict, context)
+
+        # Validate certificate constraints
+        subject_alternative_name = extensions_dict.get(ExtensionOID.SUBJECT_ALTERNATIVE_NAME)
+        assert subject_alternative_name is None or isinstance(
+            subject_alternative_name.value, x509.SubjectAlternativeName
+        )
+        validate_certificate_constraints(subject, subject_alternative_name)
 
         # Cast extensions_dict back to list, so that signal handler receives the same type as the method
         # itself. This has the added bonus of signal handlers being able to influence the extension order.
