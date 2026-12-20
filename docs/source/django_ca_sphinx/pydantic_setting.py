@@ -226,7 +226,7 @@ class PydanticSettingDirective(SphinxDirective):
         if not isinstance(extra, dict):  # may be None (not defined) or a callable)
             extra = {}
 
-        field_type, optional = self.get_field_type(field_info.annotation)
+        field_type, optional = self.get_field_type(field_info.annotation)  # type: ignore[arg-type]
         field_type_key = self.get_field_type_key(field_type)
 
         # Handle 'default' option
