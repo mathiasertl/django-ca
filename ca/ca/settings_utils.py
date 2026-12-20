@@ -290,7 +290,7 @@ def load_settings_from_environment() -> Iterator[tuple[str, Any]]:
             elif typ is bool:
                 yield key, parse_bool(key, value)
             else:
-                yield key, parse_json(key, value, typ)
+                yield key, parse_json(key, value, typ)  # type: ignore[arg-type]
         else:
             yield key, value
 
