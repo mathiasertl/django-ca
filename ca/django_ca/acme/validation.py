@@ -130,7 +130,7 @@ def validate_dns_01(challenge: AcmeChallenge, timeout: int = 1) -> bool:
 
 
 def validate_csr(
-    csr: x509.CertificateSigningRequest, names_from_order: set[x509.DNSName | x509.IPAddress]
+    csr: x509.CertificateSigningRequest, names_from_order: tuple[x509.DNSName | x509.IPAddress, ...]
 ) -> None:
     """Validate that the CSR is usable to issue a certificate via ACME."""
     # Do not accept MD5 or SHA1 signatures
@@ -189,5 +189,5 @@ def validate_csr(
         else:
             raise AcmeBadCSR(detail="Name with invalid type requested.")
 
-    if names_from_order != names_from_csr:
+    if set(names_from_order) != names_from_csr:
         raise AcmeBadCSR(detail="Names in CSR do not match.")

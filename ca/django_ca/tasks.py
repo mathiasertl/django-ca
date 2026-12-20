@@ -428,7 +428,7 @@ def acme_issue_certificate(data: AcmeIssueCertificateTaskArgs) -> None:
     # order must still be marked as invalid: letting the exception escape would roll back the surrounding
     # atomic block, leaving the order in the "processing" state and the client polling it forever.
     # NOTE: load_pem_x509_csr() cannot raise here, as AcmeIssueCertificateTaskArgs already parsed the CSR.
-    names_from_order = {auth.general_name for auth in authorizations}
+    names_from_order = tuple(auth.general_name for auth in authorizations)
     csr = x509.load_pem_x509_csr(data.csr)
     try:
         validate_csr(csr, names_from_order)

@@ -25,6 +25,7 @@ import json
 import logging
 import secrets
 import typing
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from http import HTTPStatus
 from typing import Generic, TypeVar, cast
@@ -35,6 +36,7 @@ from acme import messages
 from acme.jws import JWS, Header
 
 from cryptography import x509
+from cryptography.hazmat._oid import ExtensionOID
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.serialization import Encoding
 from cryptography.x509.oid import NameOID
@@ -89,6 +91,11 @@ from django_ca.pydantic.validators import email_validator
 from django_ca.querysets import AcmeAccountQuerySet
 from django_ca.tasks import acme_issue_certificate, acme_validate_challenge
 from django_ca.utils import int_to_hex
+from django_ca.validation.certificate_constraints import (
+    NameForbiddenError,
+    validate_certificate_constraints,
+    validate_subject_alternative_name,
+)
 
 log = logging.getLogger(__name__)
 MessageTypeVar = TypeVar("MessageTypeVar", bound=jose.json_util.JSONObjectWithFields)
@@ -784,6 +791,21 @@ class AcmeNewOrderView(AcmeMessageBaseView[NewOrder]):
 
     message_cls = NewOrder
 
+    def _validate_certificate_constraints(self, identifiers: Sequence[messages.Identifier]) -> None:
+        general_names: list[x509.IPAddress | x509.DNSName] = []
+        for ident in identifiers:
+            if ident.typ == messages.IDENTIFIER_FQDN:
+                general_names.append(x509.DNSName(ident.value))
+            elif ident.typ == messages.IDENTIFIER_IP:
+                general_names.append(x509.IPAddress(ipaddress.ip_address(ident.value)))
+            else:
+                raise ValueError(f"{ident.typ}: Unsupported identifier type.")
+
+        try:
+            validate_subject_alternative_name(general_names)
+        except NameForbiddenError as ex:
+            raise AcmeForbidden(code="rejectedIdentifier", detail=str(ex)) from ex
+
     @transaction.atomic
     def _create_order(
         self,
@@ -836,6 +858,7 @@ class AcmeNewOrderView(AcmeMessageBaseView[NewOrder]):
             if not_after is not None and timezone.is_aware(not_after):
                 not_after = timezone.make_naive(not_after)
 
+        self._validate_certificate_constraints(identifiers)
         order, authorizations = self._create_order(not_before, not_after, identifiers)
 
         expires = order.expires
@@ -927,9 +950,7 @@ class AcmeOrderFinalizeView(AcmeMessageBaseView[CertificateRequest]):
 
     message_cls = CertificateRequest
 
-    def load_csr(
-        self, message: CertificateRequest, authorizations: tuple[AcmeAuthorization, ...]
-    ) -> x509.CertificateSigningRequest:
+    def load_csr(self, message: CertificateRequest) -> x509.CertificateSigningRequest:
         """Parse and validate the CSR, returns the PEM as str."""
         # Note: Jose wraps the CSR in a josepy.util.ComparableX509, that has *no* public member methods.
         # The only public attribute or function is the wrapped object. We encode it back to get the regular
@@ -942,10 +963,6 @@ class AcmeOrderFinalizeView(AcmeMessageBaseView[CertificateRequest]):
         except Exception as ex:
             log.exception("Error parsing CSR.")
             raise AcmeBadCSR(detail="Unable to parse CSR.") from ex
-
-        # Validate that the CSR can be used for signing a certificate.
-        names_from_order = {auth.general_name for auth in authorizations}
-        validate_csr(csr, names_from_order)
 
         return csr
 
@@ -993,8 +1010,18 @@ class AcmeOrderFinalizeView(AcmeMessageBaseView[CertificateRequest]):
         authorizations = order.assert_authorizations_valid()
         order.assert_no_acme_certificate()
 
+        # Validate that the order can be issued with the given names
+        names_from_order = tuple(auth.general_name for auth in authorizations)
+        try:
+            validate_subject_alternative_name(names_from_order)
+        except NameForbiddenError as ex:
+            raise AcmeForbidden(code="rejectedIdentifier", detail=str(ex)) from ex
+
         # Parse and validate the CSR
-        csr = self.load_csr(message, authorizations)
+        csr = self.load_csr(message)
+
+        # Validate that names in the CSR match the names in the order
+        validate_csr(csr, names_from_order)
 
         self.create_certificate(order, csr)
 
@@ -1030,10 +1057,20 @@ class AcmeCertificateView(AcmePostAsGetView):
         if cert.cert is None:  # pragma: no cover
             raise AcmeUnauthorized()
 
+        issued_cert: Certificate = cert.cert
+
+        # Validate that we where able to issue such a certificate
+        subject_alternative_name = issued_cert.extensions[ExtensionOID.SUBJECT_ALTERNATIVE_NAME]
+        assert isinstance(subject_alternative_name.value, x509.SubjectAlternativeName)
+        try:
+            validate_certificate_constraints(issued_cert.subject, subject_alternative_name)
+        except NameForbiddenError as ex:
+            raise AcmeForbidden(code="rejectedIdentifier", detail=str(ex)) from ex
+
         # self.prepared['cert'] = slug
         # self.prepared['csr'] = cert.csr
         # self.prepared['order'] = cert.order.slug
-        return HttpResponse(cert.cert.bundle_as_pem, content_type="application/pem-certificate-chain")
+        return HttpResponse(issued_cert.bundle_as_pem, content_type="application/pem-certificate-chain")
 
 
 class AcmeAuthorizationView(AcmePostAsGetView):
@@ -1144,6 +1181,13 @@ class AcmeChallengeView(AcmePostAsGetView):
 
         # Set self.auth attribute, we need it in set_link_relations()
         self.auth = challenge.auth  # pylint: disable=attribute-defined-outside-init
+
+        # Ensure that the challenge is permitted.
+        general_name = self.auth.general_name
+        try:
+            validate_subject_alternative_name([general_name])
+        except NameForbiddenError as ex:
+            raise AcmeForbidden(code="rejectedIdentifier", detail=str(ex)) from ex
 
         # self.prepared['order'] = challenge.auth.order.slug
         # self.prepared['auth'] = challenge.auth.slug

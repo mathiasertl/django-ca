@@ -15,7 +15,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from ipaddress import IPv4Address, IPv4Network, IPv6Address, IPv6Network
 from urllib.parse import urlsplit
 
@@ -293,16 +293,23 @@ def validate_email(
 
 
 def validate_subject_alternative_name(
-    san: x509.SubjectAlternativeName,
-    permitted: tuple[GeneralNameModel, ...],
-    prohibited: tuple[GeneralNameModel, ...],
+    san: x509.SubjectAlternativeName | Sequence[x509.GeneralName],
+    permitted: tuple[GeneralNameModel, ...] | None = None,
+    prohibited: tuple[GeneralNameModel, ...] | None = None,
 ) -> None:
     """Validate that all names in the SubjectAlternativeName extension satisfy the name constraints.
+
+    For convenience, the function also accepts any sequence of general names.
 
     Raises NameForbiddenError for the first name that does not. The constraints are read from
     `model_settings`. Only `DNSName`, `IPAddress`, `UniformResourceIdentifier` and `RFC822Name`
     entries are validated so far, other name types are currently not checked.
     """
+    if permitted is None:
+        permitted = tuple(model_settings.get_permitted_names())
+    if prohibited is None:
+        prohibited = tuple(model_settings.get_prohibited_names())
+
     # Normalize the constraints once, not once per name.
     permitted_dns = _normalize_dns(permitted)
     prohibited_dns = _normalize_dns(prohibited)
