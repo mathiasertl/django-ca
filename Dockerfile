@@ -88,7 +88,7 @@ USER django-ca:django-ca
 ARG FAIL_UNDER=100
 ARG COVERAGE_ARGS="--cov-report=html:/tmp/coverage --cov-report term-missing --cov-fail-under=$FAIL_UNDER"
 ENV COVERAGE_FILE=/tmp/.coverage
-RUN pytest -vx $COVERAGE_ARGS --no-selenium
+RUN pytest -vx $COVERAGE_ARGS -o cache_dir= /tmp/.pytest_cache --no-selenium
 RUN touch /tmp/.coverage-sentinel
 
 ###############
