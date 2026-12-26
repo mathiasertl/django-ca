@@ -4178,11 +4178,11 @@ wheels = [
 
 [[package]]
 name = "types-mysqlclient"
-version = "2.3.0.20261122"
+version = "2.3.0.20261220"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/e2/21/43e62c3990b60314882bc73116de98a67eada976dd3e4f94009d29246482/types_mysqlclient-2.3.0.20261122.tar.gz", hash = "sha256:7555b68d3b6911788022c4103dc8a40fba9267f0e0f130ebecc2b3826e65d53f", size = 19737, upload-time = "2026-11-22T08:58:35.069Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/60/87/7df400be46b44ae995f9969944308655fb1b3bfd21dd97ad6e28ba91f93c/types_mysqlclient-2.3.0.20261220.tar.gz", hash = "sha256:f4132b55874a4768c539efdf2cc735561dfe1fa73bb3080b2fcf5b6453548873", size = 19852, upload-time = "2026-12-20T07:17:35.628Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/5d/34/302644d91310b1a7ae8bab0c5da78cf831d9b6ac65c3311e49b3dbc5944b/types_mysqlclient-2.3.0.20261122-py3-none-any.whl", hash = "sha256:9d766e5b07b1df034d1a1bf089050ef848eea29c7f4ab73466666554aa76283a", size = 20799, upload-time = "2026-11-22T08:58:34.304Z" },
+    { url = "https://files.pythonhosted.org/packages/e5/b3/7dadcbe8c99ec22cdf5e8669d209fedc49dde43505fe6fe22270bb308171/types_mysqlclient-2.3.0.20261220-py3-none-any.whl", hash = "sha256:0c7e0384e93a8e5a5e3c1322eecfca1afeb933e6aa7b745992d69eac59c6df1c", size = 20907, upload-time = "2026-12-20T07:17:34.852Z" },
 ]
 
 [[package]]
