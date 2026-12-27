@@ -79,6 +79,15 @@ dev.py                     # central developer script — see sub-commands below
 The version currently under development is named in the filename of the "to be released" changelog,
 `docs/source/changelog/TBR_<version>.rst`: `TBR_3.3.0.rst` means `3.3.0`. Ignore `TBR_X.X.X.rst.template`.
 
+## Changelog
+
+Changes relevant to users or administrators are documented in the changelog of the version under development.
+Entries must link the GitHub issue they resolve:
+
+```rst
+* Add support for XYZ (fixes `#123 <https://github.com/mathiasertl/django-ca/issues/123>`_).
+```
+
 ## Supported dependency versions
 
 Applies to cryptography, Django, acme and pydantic. The supported versions are listed in `[django-ca.release]` in

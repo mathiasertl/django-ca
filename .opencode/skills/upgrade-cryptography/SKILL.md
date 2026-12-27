@@ -62,7 +62,8 @@ incomplete.
 
 In `docs/source/changelog/TBR_<version>.rst`:
 
-- *Dependencies*: ``* Add support for ``cryptography~=51.0``.``
+- *Dependencies*: ``* Add support for ``cryptography~=51.0``.``, linking the issue as described in "Changelog" in
+  `AGENTS.md`.
 - *Deprecation notices*: ``* This is the last version to support ``cryptography~=50.0``.``, for every supported
   version except the newest one (see "Supported dependency versions" in `AGENTS.md`). Update an existing notice if there is one.
 

@@ -78,7 +78,8 @@ Dependencies
 
 * Add support for Python 3.15.
 * Add support for ``pydantic~=2.14.0``.
-* Add support for ``cryptography~=51.0``. Note that with this version:
+* Add support for ``cryptography~=51.0`` (fixes `#318 <https://github.com/mathiasertl/django-ca/issues/318>`_).
+  Note that with this version:
 
   * The elliptic curves ``brainpoolP224r1`` and ``brainpoolP320r1`` are also supported.
   * A deprecation warning is shown if you use DSA keys.
