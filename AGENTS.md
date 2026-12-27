@@ -2,7 +2,7 @@
 
 ## Overview
 
-Single Django app (`ca/django_ca/`) for managing TLS certificate authorities. Not a monorepo. Python 3.11–3.14, Django 5.2/6.0, cryptography 46/47. Package manager: **`uv`** (required `>=0.11.3`).
+Single Django app (`ca/django_ca/`) for managing TLS certificate authorities. Not a monorepo. Python 3.11–3.15, Django 5.2/6.0/6.1, cryptography 50. Package manager: **`uv`** (required `>=0.13`).
 
 ## Context
 
@@ -73,6 +73,23 @@ stubs/                     # hand-written type stubs for untyped third-party lib
 docs/                      # Sphinx docs (separate from ca/docs/)
 dev.py                     # central developer script — see sub-commands below
 ```
+
+## Version under development
+
+The version currently under development is named in the filename of the "to be released" changelog,
+`docs/source/changelog/TBR_<version>.rst`: `TBR_3.3.0.rst` means `3.3.0`. Ignore `TBR_X.X.X.rst.template`.
+
+## Supported dependency versions
+
+Applies to cryptography, Django, acme and pydantic. The supported versions are listed in `[django-ca.release]` in
+`pyproject.toml`.
+
+The newest version supported by one django-ca release must also be supported by the next one, so that users can
+upgrade django-ca and the dependency independently. Only versions **older** than that can be deprecated and
+dropped.
+
+Example: django-ca 3.2.0 supports cryptography 49, 50 and 51. Then 3.3.0 supports at least 51, plus any newer
+versions. So 3.2.0 can announce that it is the last version to support 49 and 50, but not 51.
 
 ## Environment setup
 
@@ -150,4 +167,4 @@ tox -e faketime    # faketime -f +100y pytest --no-selenium
 tox -e pkg         # uv build
 ```
 
-Matrix: `py311-314 × dj5.2/6.0 × cg46/47 × acme5.4/5.5 × pydantic2.12/2.13`. Requires `tox-uv`.
+Matrix: `py311-315 × dj5.2/6.0/6.1 × cg50 × acme5.8 × pydantic2.13/2.14`. Requires `tox-uv`.
