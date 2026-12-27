@@ -68,6 +68,9 @@ In `docs/source/changelog/TBR_<version>.rst`:
 
 Also mention changes in behavior that users will notice.
 
+In `docs/source/deprecation.rst`, add ``* Support for ``cryptography~=50.0`` will be dropped.`` to the section of
+the next release, for the same versions as in *Deprecation notices*.
+
 ## 4. Make the code work
 
 Load the `pytest` skill first. Run checks with the newest version, then the tests with each older version:
