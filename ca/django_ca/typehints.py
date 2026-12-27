@@ -235,7 +235,9 @@ EllipticCurveName = Literal[
     "secp256k1",
     "secp224r1",
     "secp192r1",
+    "brainpoolP224r1",
     "brainpoolP256r1",
+    "brainpoolP320r1",
     "brainpoolP384r1",
     "brainpoolP512r1",
 ]

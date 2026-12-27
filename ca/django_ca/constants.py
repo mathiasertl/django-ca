@@ -14,6 +14,7 @@
 """Collection of constants used by django-ca."""
 
 import enum
+import warnings
 from collections import defaultdict
 from types import MappingProxyType
 
@@ -29,6 +30,7 @@ from cryptography.hazmat.primitives.asymmetric.types import (
     CertificateIssuerPublicKeyTypes,
 )
 from cryptography.hazmat.primitives.serialization import Encoding
+from cryptography.utils import CryptographyDeprecationWarning
 from cryptography.x509.certificate_transparency import LogEntryType
 from cryptography.x509.oid import (
     AuthorityInformationAccessOID,
@@ -111,6 +113,14 @@ ELLIPTIC_CURVE_TYPES: MappingProxyType[EllipticCurveName, type[ec.EllipticCurve]
         "brainpoolP512r1": ec.BrainpoolP512R1,
     }
 )
+if CRYPTOGRAPHY_VERSION >= (51, 0):  # pragma: cryptography>=51 branch
+    ELLIPTIC_CURVE_TYPES = MappingProxyType(
+        {
+            **ELLIPTIC_CURVE_TYPES,
+            "brainpoolP224r1": ec.BrainpoolP224R1,
+            "brainpoolP320r1": ec.BrainpoolP320R1,
+        }
+    )
 
 ELLIPTIC_CURVE_NAMES: MappingProxyType[type[ec.EllipticCurve], EllipticCurveName] = MappingProxyType(
     {v: k for k, v in ELLIPTIC_CURVE_TYPES.items()}
@@ -610,9 +620,16 @@ OTHER_NAME_ALIASES: MappingProxyType[str, OtherName] = MappingProxyType(
     }
 )
 
+# cryptography 51 deprecates DSA and issues a warning whenever a DSA class is accessed. Access them only once
+# here (and use these aliases everywhere else), so that users are only warned if they actually use DSA keys.
+with warnings.catch_warnings():
+    warnings.filterwarnings("ignore", message="DSA is deprecated", category=CryptographyDeprecationWarning)
+    DSAPrivateKey = dsa.DSAPrivateKey
+    DSAPublicKey = dsa.DSAPublicKey
+
 #: Tuple of supported public key types.
 PUBLIC_KEY_TYPES: tuple[type[CertificateIssuerPublicKeyTypes], ...] = (
-    dsa.DSAPublicKey,
+    DSAPublicKey,
     ec.EllipticCurvePublicKey,
     ed25519.Ed25519PublicKey,
     ed448.Ed448PublicKey,
@@ -621,7 +638,7 @@ PUBLIC_KEY_TYPES: tuple[type[CertificateIssuerPublicKeyTypes], ...] = (
 PUBLIC_KEY_TYPE_MAPPING: MappingProxyType[ParsableKeyType, type[CertificateIssuerPublicKeyTypes]] = (
     MappingProxyType(
         {
-            "DSA": dsa.DSAPublicKey,
+            "DSA": DSAPublicKey,
             "EC": ec.EllipticCurvePublicKey,
             "Ed25519": ed25519.Ed25519PublicKey,
             "Ed448": ed448.Ed448PublicKey,
@@ -633,7 +650,7 @@ PUBLIC_KEY_TYPE_MAPPING: MappingProxyType[ParsableKeyType, type[CertificateIssue
 
 #: Tuple of supported private key types.
 PRIVATE_KEY_TYPES: tuple[type[CertificateIssuerPrivateKeyTypes], ...] = (
-    dsa.DSAPrivateKey,
+    DSAPrivateKey,
     ec.EllipticCurvePrivateKey,
     ed25519.Ed25519PrivateKey,
     ed448.Ed448PrivateKey,

@@ -13,12 +13,16 @@
 
 """Some sanity tests for constants."""
 
+import subprocess
+import sys
 from typing import Any, TypeVar, get_args
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.serialization import Encoding
+
+from django.conf import settings
 
 from django_ca import constants, typehints
 from django_ca.constants import CRYPTOGRAPHY_VERSION, ExtensionOID
@@ -229,3 +233,19 @@ def test_reason_flags_completeness() -> None:
     actual = sorted([(k, v.value) for k, v in constants.ReasonFlags.__members__.items()])
     expected = sorted([(k, v.value) for k, v in x509.ReasonFlags.__members__.items()])
     assert actual == expected
+
+
+def test_no_cryptography_deprecation_warnings_on_startup() -> None:
+    """Test that loading the app does not cause deprecation warnings in cryptography.
+
+    This has to run in a new process, as modules are already loaded here.
+    """
+    code = """
+import warnings
+from cryptography.utils import CryptographyDeprecationWarning
+warnings.simplefilter("error", CryptographyDeprecationWarning)
+import django
+django.setup()
+import django_ca.tasks, django_ca.views
+"""
+    subprocess.run([sys.executable, "-c", code], check=True, cwd=settings.BASE_DIR)

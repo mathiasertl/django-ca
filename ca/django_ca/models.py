@@ -33,7 +33,7 @@ from pydantic import BaseModel
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes
-from cryptography.hazmat.primitives.asymmetric import dsa, ec, ed448, ed25519, rsa
+from cryptography.hazmat.primitives.asymmetric import ec, ed448, ed25519, rsa
 from cryptography.hazmat.primitives.asymmetric.padding import MGF1, PSS, AsymmetricPadding
 from cryptography.hazmat.primitives.asymmetric.types import CertificateIssuerPublicKeyTypes
 from cryptography.hazmat.primitives.asymmetric.utils import Prehashed
@@ -730,7 +730,7 @@ class CertificateAuthority(X509CertMixin):  # type: ignore[django-manager-missin
     def key_type(self) -> ParsableKeyType:
         """The type of key as a string, e.g. "RSA" or "Ed448"."""
         pub = self.pub.loaded.public_key()
-        if isinstance(pub, dsa.DSAPublicKey):
+        if isinstance(pub, constants.DSAPublicKey):
             return "DSA"
         if isinstance(pub, rsa.RSAPublicKey):
             return "RSA"

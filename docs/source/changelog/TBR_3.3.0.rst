@@ -78,6 +78,13 @@ Dependencies
 
 * Add support for Python 3.15.
 * Add support for ``pydantic~=2.14.0``.
+* Add support for ``cryptography~=51.0``. Note that with this version:
+
+  * The elliptic curves ``brainpoolP224r1`` and ``brainpoolP320r1`` are also supported.
+  * A deprecation warning is shown if you use DSA keys.
+  * Some malformed certificates can no longer be processed, e.g. certificates with an empty
+    SubjectAlternativeName extension or non-ASCII characters in email addresses in the subject.
+
 * **BACKWARDS INCOMPATIBLE:** Dropped support for ``cryptography~=49.0``.
 * **BACKWARDS INCOMPATIBLE:** Dropped support for ``acme~=5.6.0`` and ``acme~=5.7.0``.
 
@@ -87,6 +94,7 @@ Deprecation notices
 
 * This is the last version to support ``Python~=3.11.0``.
 * This is the last version to support ``pydantic~=2.13.0``.
+* This is the last version to support ``cryptography~=50.0``.
 * This is the last version to support DSA keys (cryptography is also deprecating and eventually removing
   support).
 * This is the last version to support Alpine-based Docker images.

@@ -9,7 +9,7 @@ python = ["3.11", "3.12", "3.13", "3.14", "3.15"]
 # https://www.djangoproject.com/download/
 django = ["5.2", "6.0", "6.1"]
 django-lts = "5.2"  # the current LTS version
-cryptography = ["50"]
+cryptography = ["50", "51"]
 acme = ["5.8"]
 pydantic = ["2.13", "2.14"]
 josepy = ["2.2"]
@@ -490,6 +490,9 @@ filterwarnings = [
     # django-ninja==1.5.1
     #   Found in 1.5.1, only shows up in Python 3.14.
     "ignore:'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16::ninja.signature.utils",
+    # cryptography 51 deprecates DSA, but we still support (and thus test) it.
+    #   -> Remove this ignore once support for DSA is dropped.
+    "ignore:DSA is deprecated:cryptography.utils.CryptographyDeprecationWarning",
 ]
 
 [tool.ruff]
@@ -594,9 +597,10 @@ conflicts = [
         { group = "django6.0" },
         { group = "django6.1" },
     ],
-    #[
-    #    { group = "cryptography50" },
-    #],
+    [
+        { group = "cryptography50" },
+        { group = "cryptography51" },
+    ],
     #[
     #    { group = "acme5.8" },
     #],
@@ -686,6 +690,7 @@ gunicorn = ["gunicorn>=23"]
 "Django6.0" = ["Django~=6.0.0;python_version>='3.12'"]
 "Django6.1" = ["Django~=6.1.0;python_version>='3.12'"]
 "cryptography50" = ["cryptography~=50.0"]
+"cryptography51" = ["cryptography~=51.0"]
 "acme5.8" = ["acme~=5.8.0"]
 "pydantic2.13" = ["pydantic~=2.13.0"]
 "pydantic2.14" = ["pydantic~=2.14.0"]

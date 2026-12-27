@@ -24,7 +24,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import dsa, ec, rsa
+from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from cryptography.hazmat.primitives.asymmetric.padding import AsymmetricPadding
 from cryptography.hazmat.primitives.asymmetric.types import (
     CertificateIssuerPrivateKeyTypes,
@@ -456,7 +456,7 @@ class OCSPKeyBackend(KeyBackendBase):
         :ref:`CA_DEFAULT_KEY_SIZE <settings-ca-default-key-size>` setting otherwise.
         """
         public_key = ca.pub.loaded.public_key()
-        if isinstance(public_key, rsa.RSAPublicKey | dsa.DSAPublicKey):
+        if isinstance(public_key, rsa.RSAPublicKey | constants.DSAPublicKey):
             return public_key.key_size
         return model_settings.CA_DEFAULT_KEY_SIZE
 

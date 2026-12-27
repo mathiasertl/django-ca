@@ -20,7 +20,7 @@ from typing import Any
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import dsa, ec, rsa
+from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from cryptography.hazmat.primitives.asymmetric.padding import AsymmetricPadding
 from cryptography.hazmat.primitives.asymmetric.types import (
     CertificateIssuerPrivateKeyTypes,
@@ -188,7 +188,7 @@ class DBBackend(KeyBackend[DBCreatePrivateKeyOptions, DBStorePrivateKeyOptions, 
                 raise ValueError("padding is required for RSA keys.")
             kwargs["padding"] = padding
             kwargs["algorithm"] = algorithm
-        elif isinstance(private_key, dsa.DSAPrivateKey):
+        elif isinstance(private_key, constants.DSAPrivateKey):
             kwargs["algorithm"] = algorithm
             if algorithm is None:
                 raise ValueError("algorithm is required for DSA keys.")

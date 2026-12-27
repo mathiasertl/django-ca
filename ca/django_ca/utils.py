@@ -462,7 +462,7 @@ def generate_private_key(
     key_size: int | None,
     key_type: typing.Literal["DSA"],
     elliptic_curve: ec.EllipticCurve | None,
-) -> dsa.DSAPrivateKey: ...
+) -> constants.DSAPrivateKey: ...
 
 
 @typing.overload
@@ -547,7 +547,7 @@ def generate_private_key(
 
 def get_private_key_type(private_key: CertificateIssuerPrivateKeyTypes) -> ParsableKeyType:
     """Get the private key type as string from a given private key."""
-    if isinstance(private_key, dsa.DSAPrivateKey):
+    if isinstance(private_key, constants.DSAPrivateKey):
         return "DSA"
     if isinstance(private_key, rsa.RSAPrivateKey):
         return "RSA"
