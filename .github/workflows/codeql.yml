@@ -20,6 +20,11 @@ on:
   schedule:
     - cron: '44 21 * * 0'
 
+concurrency:
+  # Cancel outdated runs if there is a new push to a pull request. Never cancel runs for branches or tags.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   run:
     name: Analyze
