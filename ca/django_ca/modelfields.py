@@ -213,10 +213,7 @@ class LazyBinaryField(
             return None
         return self.wrapper(value)
 
-    def get_prep_value(
-        self,
-        value: WrapperTypeVar | DecodableTypeVar | None,
-    ) -> bytes | None:
+    def get_prep_value(self, value: object) -> bytes | None:
         """Get the raw database value.
 
         This is called when
@@ -246,7 +243,7 @@ class LazyBinaryField(
             **kwargs,  # type: ignore[arg-type]
         )
 
-    def to_python(self, value: WrapperTypeVar | DecodableTypeVar | None) -> WrapperTypeVar | None:
+    def to_python(self, value: object) -> WrapperTypeVar | None:
         """Called during deserialization and during Certificate.full_clean().
 
         Note that this function is **not** called if the field value is ``None`` or ``b""``. It is however
@@ -425,9 +422,7 @@ class ExtensionField(models.JSONField, Generic[ExtensionTypeTypeVar, ExtensionMo
 
         return self.model_class.model_validate(value).model_dump(mode="json")
 
-    def validate(
-        self, value: x509.Extension[ExtensionTypeTypeVar], model_instance: models.Model | None
-    ) -> None:
+    def validate(self, value: object, model_instance: models.Model | None) -> None:
         """Handle field-specific validation.
 
         This method is called during full_clean(), but *after* `to_python()` is called. We can thus expect

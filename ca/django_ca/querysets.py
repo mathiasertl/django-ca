@@ -39,6 +39,9 @@ if not TYPE_CHECKING:
         AcmeChallengeQuerySetBase
     ) = AcmeOrderQuerySetBase = models.QuerySet
 
+    # The mixin is not a queryset at runtime, it is only used together with a real queryset class.
+    X509CertMixinQuerySetBase = Generic
+
     QuerySetTypeVar = TypeVar("QuerySetTypeVar", bound=models.QuerySet)
 else:  # pragma: no cover  # only used for type checking
     from django_ca.models import (
@@ -61,21 +64,13 @@ else:  # pragma: no cover  # only used for type checking
     CertificateAuthorityQuerySetBase = models.QuerySet[CertificateAuthority]
     CertificateQuerySetBase = models.QuerySet[Certificate]
     CertificateRevocationListQuerySetBase = models.QuerySet[CertificateRevocationList]
+    X509CertMixinQuerySetBase = models.QuerySet
 
     QuerySetTypeVar = TypeVar("QuerySetTypeVar", bound=models.QuerySet[X509CertMixin])
 
 
-class X509CertMixinQuerySet(Generic[X509CertMixinTypeVar], metaclass=abc.ABCMeta):
+class X509CertMixinQuerySet(X509CertMixinQuerySetBase[X509CertMixinTypeVar], metaclass=abc.ABCMeta):
     """Mixin with common methods for |CertificateAuthority| and |Certificate| models."""
-
-    if TYPE_CHECKING:
-        model: type[X509CertMixinTypeVar]
-
-        def exclude(self, *args: object, **kwargs: object) -> Self: ...
-
-        def filter(self, *args: object, **kwargs: object) -> Self: ...
-
-        def get(self, *args: object, **kwargs: object) -> X509CertMixinTypeVar: ...
 
     def _serial_or_cn_query(self, identifier: str) -> tuple[Q, Q]:
         identifier = identifier.strip()
