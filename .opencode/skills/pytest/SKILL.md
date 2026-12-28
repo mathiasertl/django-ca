@@ -68,4 +68,4 @@ This section provides generic instructions how to use fixtures.
 - If a fixture value only needs to be requested, use `request.getfixturevalue("fixture_name")` instead of
   adding it to the function signature to avoid linter warnings.
 - The project defines a few dynamically created fixtures, they are documented in
-  `/home/mertl/git/mati/django-ca/docs/source/dev/testing.rst`.
+  `docs/source/dev/testing.rst`.

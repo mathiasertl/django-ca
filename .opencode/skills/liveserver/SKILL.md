@@ -6,7 +6,11 @@ description: Start a local Django development server and make HTTP requests agai
 ## Overview
 
 The live server uses `liveserver_settings.py` (located alongside this file in `.opencode/skills/liveserver/`)
-and runs on `http://127.0.0.1:8001`. All commands below must be run from the **repo root**.
+and runs on `http://127.0.0.1:<port>`. All commands below must be run from the **root of the current git
+worktree**. Each worktree has its own server, database and CA files.
+
+The port is 8001 by default. As another worktree might already use it, the port of the running server is stored
+in `.opencode/skills/liveserver/liveserver.port`. Replace 8001 in the URLs below if a different port is used.
 
 The settings file is loaded by adding its directory to `PYTHONPATH` at invocation time:
 
@@ -35,19 +39,24 @@ PYTHONPATH=.opencode/skills/liveserver DJANGO_SETTINGS_MODULE=liveserver_setting
 
 ## Starting the server
 
-First, check whether it is already running:
+First, check whether the server of this worktree is already running:
 
 ```bash
-curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8001/django_ca/ 2>/dev/null
+kill -0 "$(cat .opencode/skills/liveserver/liveserver.pid 2>/dev/null)" 2>/dev/null \
+    && cat .opencode/skills/liveserver/liveserver.port
 ```
 
-If that returns `301` or `200`, the server is already up — skip starting it.
+If that prints a port, the server is already up — skip starting it. Do not check only if the port responds: it
+might be the server of a different worktree.
 
-Otherwise, start it in the background:
+Otherwise, start it in the background, using the first free port:
 
 ```bash
+PORT=8001
+while curl -s -o /dev/null "http://127.0.0.1:$PORT/"; do PORT=$((PORT + 1)); done
+echo "$PORT" | tee .opencode/skills/liveserver/liveserver.port
 PYTHONPATH=.opencode/skills/liveserver DJANGO_SETTINGS_MODULE=liveserver_settings \
-    uv run python ca/manage.py runserver 127.0.0.1:8001 \
+    uv run python ca/manage.py runserver "127.0.0.1:$PORT" \
     > .opencode/skills/liveserver/liveserver.log 2>&1 &
 echo $! > .opencode/skills/liveserver/liveserver.pid
 sleep 2  # wait for startup
@@ -56,7 +65,7 @@ sleep 2  # wait for startup
 Verify it started successfully:
 
 ```bash
-curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8001/django_ca/
+curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:$(cat .opencode/skills/liveserver/liveserver.port)/django_ca/"
 ```
 
 Check logs if something looks wrong:
@@ -93,10 +102,11 @@ Use the **FetchMCP** tool for all requests. The base URL is `http://127.0.0.1:80
 ## Stopping the server
 
 ```bash
-kill "$(cat .opencode/skills/liveserver/liveserver.pid)" 2>/dev/null \
-    || pkill -f "manage.py runserver 127.0.0.1:8001"
-rm -f .opencode/skills/liveserver/liveserver.pid
+kill "$(cat .opencode/skills/liveserver/liveserver.pid)"
+rm -f .opencode/skills/liveserver/liveserver.pid .opencode/skills/liveserver/liveserver.port
 ```
+
+Do not use `pkill` to stop the server, as this would also stop servers of other worktrees.
 
 ## Resetting state
 

@@ -12,6 +12,7 @@
 /*.key
 /*.pem
 /.certbot/
+/.claude/worktrees/
 /.coverage
 /.docker/
 /.env

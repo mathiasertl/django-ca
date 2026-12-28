@@ -14,6 +14,7 @@
 /*.pem
 /.cache/
 /.certbot/
+/.claude/worktrees/
 /.config/
 /.dbus/
 /.docker/
@@ -33,6 +34,7 @@
 /ca/liveserver_files/
 /.opencode/skills/liveserver/liveserver.log
 /.opencode/skills/liveserver/liveserver.pid
+/.opencode/skills/liveserver/liveserver.port
 /contrib/
 /dist
 /dj18/

@@ -106,6 +106,12 @@ versions. So 3.2.0 can announce that it is the last version to support 49 and 50
 uv sync --all-extras         # install all default groups (dev, dist, docs, lint, mypy, local)
 ```
 
+### Git worktrees
+
+Additional git worktrees are located in `.claude/worktrees/`, which is ignored by git and all tools. Each
+worktree needs its own virtualenv, so run the above command in every new worktree. Always run commands from the
+root of the worktree you are working in, never from the main checkout.
+
 ## Running and writing tests
 
 Load the `pytest` skill for all test-related work (running, writing, or modifying tests).

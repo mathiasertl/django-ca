@@ -60,10 +60,13 @@ def cleanup(root: Path, dry: bool = False, verbose: bool = False) -> None:
         remove(path, dry=dry, verbose=verbose)
     for path in root.glob("*.pem"):
         remove(path, dry=dry, verbose=verbose)
-    for path in root.rglob("*.sqlite3"):
-        remove(path, dry=dry, verbose=verbose)
-    for path in root.rglob("*.egg-info/"):
-        remove(path, dry=dry, verbose=verbose)
+
+    # Git worktrees are independent checkouts that may be in use, so never remove anything from them.
+    worktrees = root / ".claude" / "worktrees"
+    for pattern in ("*.sqlite3", "*.egg-info/"):
+        for path in root.rglob(pattern):
+            if not path.is_relative_to(worktrees):
+                remove(path, dry=dry, verbose=verbose)
 
 
 if __name__ == "__main__":
