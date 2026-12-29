@@ -29,7 +29,7 @@ from django.urls import reverse
 from django_ca import constants
 from django_ca.conf import model_settings
 from django_ca.constants import CERTIFICATE_EXTENSION_KEY_OIDS
-from django_ca.extensions.utils import format_extensions, get_formatting_context
+from django_ca.extensions.utils import format_extensions, get_formatting_context, validate_key_usage
 from django_ca.pydantic.name import NameModel
 from django_ca.pydantic.profile import ProfileConfigurationModel
 from django_ca.pydantic.type_aliases import DayValidator, PositiveTimedelta
@@ -249,6 +249,8 @@ class Profile(ProfileConfigurationModel):
         # COVERAGE NOTE: unable to create CSR other types
         if not isinstance(public_key, constants.PUBLIC_KEY_TYPES):  # pragma: no cover
             raise ValueError(f"{public_key}: Unsupported public key type.")
+
+        validate_key_usage(public_key, configurable_cert_extensions.values())
 
         self._update_from_ca(
             ca,

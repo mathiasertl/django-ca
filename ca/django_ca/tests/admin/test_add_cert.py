@@ -27,6 +27,7 @@ from cryptography.x509.oid import AuthorityInformationAccessOID, CertificatePoli
 from django.contrib.auth.models import User  # pylint: disable=imported-auth-user
 from django.forms.boundfield import BoundField
 from django.test import Client
+from django.urls import reverse
 
 import pytest
 from _pytest.logging import LogCaptureFixture
@@ -451,6 +452,47 @@ class TestSubmitAddView:
 
         cert = Certificate.objects.get(cn=hostname)
         assert ExtensionOID.KEY_USAGE not in cert.extensions  # KeyUsage is not set!
+
+    def test_add_with_mldsa(
+        self,
+        admin_client: Client,
+        hostname: str,
+        usable_root: CertificateAuthority,
+        mldsa_csr: x509.CertificateSigningRequest,
+    ) -> None:
+        """Test adding a certificate with an ML-DSA key."""
+        csr = mldsa_csr.public_bytes(Encoding.PEM).decode("utf-8")
+        data = form_data(csr, usable_root, hostname)
+
+        with assert_create_cert_signals(False, False):
+            response = admin_client.post(Certificate.admin_add_url, data=data)
+        assert response.context["adminform"].form.errors == {
+            "key_usage": ["Key usage not allowed for ML-DSA keys: keyAgreement"]
+        }
+
+        with assert_create_cert_signals():
+            response = admin_client.post(
+                Certificate.admin_add_url, data={**data, "key_usage_0": ["digital_signature"]}
+            )
+        assertRedirects(response, Certificate.admin_changelist_url)
+        cert = Certificate.objects.get(cn=hostname)
+        assert cert.pub.loaded.public_key() == mldsa_csr.public_key()
+        assert cert.extensions[ExtensionOID.KEY_USAGE] == key_usage(digital_signature=True)
+
+        # Test that resigning validates key usages as well
+        url = reverse("admin:django_ca_certificate_actions", kwargs={"pk": cert.pk, "tool": "resign"})
+        del data["csr"]
+        with assert_create_cert_signals(False, False):
+            response = admin_client.post(url, data=data)
+        assert response.context["adminform"].form.errors == {
+            "key_usage": ["Key usage not allowed for ML-DSA keys: keyAgreement"]
+        }
+
+        with assert_create_cert_signals():
+            response = admin_client.post(url, data={**data, "key_usage_0": ["digital_signature"]})
+        assertRedirects(response, Certificate.admin_changelist_url)
+        resigned = Certificate.objects.exclude(pk=cert.pk).get(cn=hostname)
+        assert resigned.pub.loaded.public_key() == mldsa_csr.public_key()
 
     def test_add_with_password(
         self,

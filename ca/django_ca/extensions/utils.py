@@ -14,17 +14,18 @@
 """``django_ca.extensions.utils`` contains various utility classes used by X.509 extensions."""
 
 import typing
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from typing import Any
 
 from cryptography import x509
+from cryptography.hazmat.primitives.asymmetric.types import CertificatePublicKeyTypes
 from cryptography.x509.certificate_transparency import LogEntryType, SignedCertificateTimestamp
 from cryptography.x509.oid import ExtensionOID
 
 from django.template.loader import render_to_string
 from django.urls import reverse
 
-from django_ca.constants import KEY_USAGE_NAMES
+from django_ca.constants import KEY_USAGE_NAMES, MLDSA_PUBLIC_KEY_TYPES
 from django_ca.typehints import (
     CertificateExtension,
     CertificateExtensionDict,
@@ -174,4 +175,48 @@ def format_extensions(
             oid=ExtensionOID.CRL_DISTRIBUTION_POINTS,
             critical=crl_distribution_points.critical,
             value=x509.CRLDistributionPoints(distribution_points),
+        )
+
+
+def validate_key_usage(
+    public_key: CertificatePublicKeyTypes, extensions: Iterable[x509.Extension[x509.ExtensionType]]
+) -> None:
+    """Validate that a KeyUsage extension in `extensions` is allowed for the public key.
+
+    This currently only affects ML-DSA keys, any key usage is accepted for any other key.
+
+    Raises
+    ------
+    ValueError
+        If the extension has a key usage that is not allowed, or lacks a required key usage.
+    """
+    if not isinstance(public_key, MLDSA_PUBLIC_KEY_TYPES):
+        return
+
+    key_usage = next((ext.value for ext in extensions if isinstance(ext.value, x509.KeyUsage)), None)
+    if key_usage is None:
+        return
+
+    # RFC 9881, section 5: These usages must not be set for ML-DSA keys. encipherOnly and decipherOnly must
+    # not be set either, but they can only be set together with keyAgreement.
+    disallowed = [
+        KEY_USAGE_NAMES[name]
+        for name in ("key_encipherment", "data_encipherment", "key_agreement")
+        if getattr(key_usage, name)
+    ]
+    if disallowed:
+        raise ValueError(f"Key usage not allowed for ML-DSA keys: {', '.join(disallowed)}")
+
+    # RFC 9881, section 5: If the extension is present, at least one of these usages must be set.
+    if not any(
+        (
+            key_usage.digital_signature,
+            key_usage.content_commitment,
+            key_usage.key_cert_sign,
+            key_usage.crl_sign,
+        )
+    ):
+        raise ValueError(
+            "ML-DSA keys require at least one of these key usages: "
+            "digitalSignature, nonRepudiation, keyCertSign, cRLSign"
         )

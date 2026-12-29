@@ -26,6 +26,7 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.x509.oid import NameOID
 
 from django_ca.acme.errors import AcmeBadCSR
+from django_ca.constants import MLDSA_PUBLIC_KEY_TYPES
 from django_ca.models import AcmeAuthorization, AcmeChallenge
 from django_ca.utils import check_name
 
@@ -142,6 +143,10 @@ def validate_csr(
 
     if csr.is_signature_valid is False:
         raise AcmeBadCSR(detail="CSR signature is not valid.")
+
+    # ML-DSA keys are not (yet) supported via ACME.
+    if isinstance(csr.public_key(), MLDSA_PUBLIC_KEY_TYPES):
+        raise AcmeBadCSR(detail="ML-DSA keys are not supported.")
 
     # Perform sanity checks on the CSRs subject.
     # NOTE: certbot does *not* set any subject at all

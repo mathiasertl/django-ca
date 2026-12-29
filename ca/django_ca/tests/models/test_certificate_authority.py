@@ -64,6 +64,7 @@ from django_ca.tests.base.utils import (
     distribution_point,
     get_idp,
     issuer_alternative_name,
+    key_usage,
     uri,
 )
 from django_ca.tests.models.base import assert_bundle
@@ -694,3 +695,24 @@ def test_sign_data_with_options(usable_root: CertificateAuthority, data: bytes) 
     options = StoragesUsePrivateKeyOptions(password=b"wrong password")
     with pytest.raises(TypeError):
         usable_root.sign_data(data, key_backend_options=options)
+
+
+def test_sign_with_mldsa(
+    usable_root: CertificateAuthority, subject: x509.Name, mldsa_csr: x509.CertificateSigningRequest
+) -> None:
+    """Test signing a CSR with an ML-DSA key."""
+    extension = key_usage(digital_signature=True)
+    cert = usable_root.sign(KEY_BACKEND_OPTIONS, mldsa_csr, subject=subject, extensions=[extension])
+    cert.verify_directly_issued_by(usable_root.pub.loaded)
+    assert cert.public_key() == mldsa_csr.public_key()
+    assert cert.extensions.get_extension_for_class(x509.KeyUsage) == extension
+
+
+def test_sign_with_mldsa_with_disallowed_key_usage(
+    usable_root: CertificateAuthority, subject: x509.Name, mldsa_csr: x509.CertificateSigningRequest
+) -> None:
+    """Test that key usages not allowed for ML-DSA keys are rejected."""
+    extension = key_usage(digital_signature=True, key_agreement=True)
+    msg = r"^Key usage not allowed for ML-DSA keys: keyAgreement$"
+    with assert_sign_cert_signals(False, False), pytest.raises(ValueError, match=msg):
+        usable_root.sign(KEY_BACKEND_OPTIONS, mldsa_csr, subject=subject, extensions=[extension])

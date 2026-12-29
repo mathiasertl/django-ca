@@ -737,7 +737,13 @@ class CertificateAdmin(DjangoObjectActions, CertificateMixin[Certificate], Certi
     ) -> type[CertificateModelForm]:
         """Override to get specialized forms for signing/resigning certs."""
         if hasattr(request, "_resign_obj"):
-            return ResignCertificateForm
+            # The form needs the CSR of the original certificate for validation.
+            resign_obj: Certificate = request._resign_obj  # pylint: disable=protected-access
+            return type(
+                "ResignCertificateForm",
+                (ResignCertificateForm,),
+                {"original_csr": resign_obj.csr.loaded, "__module__": ResignCertificateForm.__module__},
+            )
         if obj is None:
             return CreateCertificateForm
 

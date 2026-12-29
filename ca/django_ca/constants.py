@@ -24,7 +24,7 @@ import asn1crypto.core
 import cryptography
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes
-from cryptography.hazmat.primitives.asymmetric import dsa, ec, ed448, ed25519, rsa
+from cryptography.hazmat.primitives.asymmetric import dsa, ec, ed448, ed25519, mldsa, rsa
 from cryptography.hazmat.primitives.asymmetric.types import (
     CertificateIssuerPrivateKeyTypes,
     CertificateIssuerPublicKeyTypes,
@@ -627,12 +627,16 @@ with warnings.catch_warnings():
     DSAPrivateKey = dsa.DSAPrivateKey
     DSAPublicKey = dsa.DSAPublicKey
 
+#: Tuple of public key types for ML-DSA (FIPS 204).
+MLDSA_PUBLIC_KEY_TYPES = (mldsa.MLDSA44PublicKey, mldsa.MLDSA65PublicKey, mldsa.MLDSA87PublicKey)
+
 #: Tuple of supported public key types.
 PUBLIC_KEY_TYPES: tuple[type[CertificateIssuerPublicKeyTypes], ...] = (
     DSAPublicKey,
     ec.EllipticCurvePublicKey,
     ed25519.Ed25519PublicKey,
     ed448.Ed448PublicKey,
+    *MLDSA_PUBLIC_KEY_TYPES,
     rsa.RSAPublicKey,
 )
 PUBLIC_KEY_TYPE_MAPPING: MappingProxyType[ParsableKeyType, type[CertificateIssuerPublicKeyTypes]] = (

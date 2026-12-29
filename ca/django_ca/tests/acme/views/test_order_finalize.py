@@ -437,6 +437,26 @@ def test_csr_bad_algorithm(
     assert_bad_csr(resp, "sha1: Insecure hash algorithm.", ca=root)
 
 
+def test_csr_with_mldsa(
+    django_capture_on_commit_callbacks: CaptureOnCommitCallbacks,
+    client: Client,
+    url: str,
+    root: CertificateAuthority,
+    kid: str | None,
+    mldsa_csr: x509.CertificateSigningRequest,
+) -> None:
+    """Test that CSRs with an ML-DSA key are rejected."""
+    message = CertificateRequest(csr=mldsa_csr)
+    with (
+        patch("django_ca.acme.views.run_task") as mockcm,
+        django_capture_on_commit_callbacks(execute=True) as callbacks,
+    ):
+        resp = acme_request(client, url, root, message, kid=kid)
+    assert len(callbacks) == 0
+    mockcm.assert_not_called()
+    assert_bad_csr(resp, "ML-DSA keys are not supported.", ca=root)
+
+
 def test_csr_valid_subject(
     django_capture_on_commit_callbacks: CaptureOnCommitCallbacks,
     client: Client,

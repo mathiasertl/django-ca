@@ -29,6 +29,7 @@ from django.utils.translation import gettext_lazy as _
 
 from django_ca import constants, fields
 from django_ca.conf import model_settings
+from django_ca.extensions.utils import validate_key_usage
 from django_ca.models import Certificate, CertificateAuthority, X509CertMixin
 from django_ca.querysets import CertificateAuthorityQuerySet
 from django_ca.widgets import ProfileWidget
@@ -203,6 +204,10 @@ class CreateCertificateBaseForm(CertificateModelForm):
             return None
         return password.encode("utf-8")
 
+    def get_csr(self, data: dict[str, Any]) -> x509.CertificateSigningRequest | None:
+        """Get the CSR used for the certificate, or ``None`` if the submitted CSR is not valid."""
+        return cast(x509.CertificateSigningRequest | None, data.get("csr"))
+
     def clean(self) -> dict[str, object] | None:
         data = super().clean()
 
@@ -245,6 +250,15 @@ class CreateCertificateBaseForm(CertificateModelForm):
                 % {"key_type": ca.key_type},
             )
 
+        csr = self.get_csr(data)
+        key_usage = cast(x509.Extension[x509.KeyUsage] | None, data.get("key_usage"))
+        if csr is not None and key_usage is not None:
+            public_key = csr.public_key()
+            try:
+                validate_key_usage(public_key, [key_usage])
+            except ValueError as ex:
+                self.add_error("key_usage", str(ex))
+
         common_names: list[x509.NameAttribute[str | bytes]] = []
         if subject is not None:
             common_names = subject.get_attributes_for_oid(NameOID.COMMON_NAME)
@@ -285,6 +299,12 @@ class CreateCertificateForm(CreateCertificateBaseForm):
 
 class ResignCertificateForm(CreateCertificateBaseForm):
     """Admin form for resigning an existing certificate."""
+
+    # Set in a subclass created by the model admin, as the form itself has no field for the CSR.
+    original_csr: ClassVar[x509.CertificateSigningRequest]
+
+    def get_csr(self, data: dict[str, Any]) -> x509.CertificateSigningRequest | None:
+        return self.original_csr
 
 
 class RevokeCertificateForm(CertificateModelForm):

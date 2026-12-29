@@ -702,3 +702,62 @@ def test_create_cert_with_unsupported_extension(root: CertificateAuthority) -> N
                 basic_constraints(ca=False)  # type: ignore[list-item]
             ],
         )
+
+
+def test_create_cert_with_mldsa(
+    usable_root: CertificateAuthority, subject: x509.Name, mldsa_csr: x509.CertificateSigningRequest
+) -> None:
+    """Test creating a certificate for an ML-DSA key with a suitable profile."""
+    prof = Profile(name="example", extensions={"key_usage": {"value": ["digitalSignature"]}})
+    cert = create_cert(prof, usable_root, mldsa_csr, subject=subject)
+    assert cert.pub.loaded.public_key() == mldsa_csr.public_key()
+    cert.pub.loaded.verify_directly_issued_by(usable_root.pub.loaded)
+    assert cert.extensions[ExtensionOID.KEY_USAGE] == key_usage(digital_signature=True)
+
+
+@pytest.mark.parametrize(
+    ("name", "usages"),
+    (
+        ("webserver", "keyEncipherment, keyAgreement"),
+        ("enduser", "keyEncipherment, dataEncipherment"),
+        ("ocsp", "keyEncipherment"),
+    ),
+)
+def test_create_cert_with_mldsa_with_disallowed_key_usage_in_profile(
+    usable_root: CertificateAuthority,
+    subject: x509.Name,
+    mldsa_csr: x509.CertificateSigningRequest,
+    name: str,
+    usages: str,
+) -> None:
+    """Test that key usages not allowed for ML-DSA are an error if they come from the profile."""
+    msg = rf"^Key usage not allowed for ML-DSA keys: {usages}$"
+    with mock_signal(pre_sign_cert) as pre, pytest.raises(ValueError, match=msg):
+        create_cert(profiles[name], usable_root, mldsa_csr, subject=subject)
+    pre.assert_not_called()
+
+    # The user can still override the value from the profile
+    extension = key_usage(digital_signature=True)
+    cert = create_cert(profiles[name], usable_root, mldsa_csr, subject=subject, extensions=[extension])
+    assert cert.extensions[ExtensionOID.KEY_USAGE] == extension
+
+
+def test_create_cert_with_mldsa_with_disallowed_key_usage_from_user(
+    usable_root: CertificateAuthority, subject: x509.Name, mldsa_csr: x509.CertificateSigningRequest
+) -> None:
+    """Test that key usages not allowed for ML-DSA are an error if set by the user."""
+    prof = Profile(name="example", extensions={"key_usage": {"value": ["digitalSignature"]}})
+    extension = key_usage(digital_signature=True, key_encipherment=True)
+    msg = r"^Key usage not allowed for ML-DSA keys: keyEncipherment$"
+    with mock_signal(pre_sign_cert) as pre, pytest.raises(ValueError, match=msg):
+        create_cert(prof, usable_root, mldsa_csr, subject=subject, extensions=[extension])
+    pre.assert_not_called()
+
+
+def test_create_cert_with_mldsa_without_key_usage(
+    usable_root: CertificateAuthority, subject: x509.Name, mldsa_csr: x509.CertificateSigningRequest
+) -> None:
+    """Test a profile without a KeyUsage extension."""
+    prof = Profile(name="example", extensions={"key_usage": None})
+    cert = create_cert(prof, usable_root, mldsa_csr, subject=subject)
+    assert ExtensionOID.KEY_USAGE not in cert.extensions

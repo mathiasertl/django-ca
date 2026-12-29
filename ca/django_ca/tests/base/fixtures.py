@@ -26,6 +26,7 @@ from typing import cast
 from unittest import mock
 
 from cryptography import x509
+from cryptography.hazmat.primitives.asymmetric import mldsa
 from cryptography.hazmat.primitives.asymmetric.x448 import X448PrivateKey
 from cryptography.x509.oid import CertificatePoliciesOID, ExtensionOID, NameOID
 
@@ -260,6 +261,17 @@ def key_backend(request: pytest.FixtureRequest) -> StoragesBackend:
     """Return a :py:class:`~django_ca.key_backends.storages.StoragesBackend` for creating a new CA."""
     request.getfixturevalue("tmpcadir")
     return key_backends[DEFAULT_KEY_BACKEND_KEY]  # type: ignore[return-value]
+
+
+@pytest.fixture(params=(mldsa.MLDSA44PrivateKey, mldsa.MLDSA65PrivateKey, mldsa.MLDSA87PrivateKey))
+def mldsa_csr(request: pytest.FixtureRequest, hostname: str) -> x509.CertificateSigningRequest:
+    """Parametrized fixture for CSRs with a (newly generated) ML-DSA key."""
+    return (
+        x509.CertificateSigningRequestBuilder()
+        .subject_name(x509.Name([]))
+        .add_extension(x509.SubjectAlternativeName([x509.DNSName(hostname)]), critical=False)
+        .sign(request.param.generate(), None)
+    )
 
 
 @pytest.fixture

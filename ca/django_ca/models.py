@@ -59,6 +59,7 @@ from django_ca.acme.errors import AcmeException, AcmeForbidden
 from django_ca.conf import CertificateRevocationListProfile, model_settings
 from django_ca.constants import REVOCATION_REASONS, ReasonFlags
 from django_ca.extensions import get_extension_name
+from django_ca.extensions.utils import validate_key_usage
 from django_ca.key_backends import KeyBackend, OCSPKeyBackend, key_backends, ocsp_key_backends
 from django_ca.managers import (
     AcmeAccountManager,
@@ -893,6 +894,8 @@ class CertificateAuthority(X509CertMixin):  # type: ignore[django-manager-missin
         # COVERAGE NOTE: unable to create CSR other types
         if not isinstance(public_key, constants.PUBLIC_KEY_TYPES):  # pragma: no cover
             raise ValueError(f"{public_key}: Unsupported public key type.")
+
+        validate_key_usage(public_key, extensions)
 
         # Add mandatory end-entity certificate extensions (AuthorityKeyIdentifier, BasicConstraints and
         # SubjectKeyIdentifier)

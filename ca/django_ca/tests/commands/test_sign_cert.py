@@ -830,3 +830,22 @@ def test_model_validation_error(root: CertificateAuthority, subject: x509.Name) 
     """
     with assert_command_error(r"^password: Input should be a valid string$"):
         sign_cert(root, subject, password=123)
+
+
+def test_with_mldsa(
+    usable_root: CertificateAuthority, subject: x509.Name, mldsa_csr: x509.CertificateSigningRequest
+) -> None:
+    """Test signing a CSR with an ML-DSA key."""
+    stdin = mldsa_csr.public_bytes(Encoding.PEM)
+
+    # The default profile has key usages that are not allowed for ML-DSA
+    msg = r"^Key usage not allowed for ML-DSA keys: keyEncipherment, keyAgreement$"
+    with assert_command_error(msg), assert_create_cert_signals(False, False):
+        sign_cert(usable_root, subject, stdin=stdin)
+    assert Certificate.objects.exists() is False
+
+    extension = key_usage(digital_signature=True)
+    sign_cert(usable_root, subject, stdin=stdin, key_usage=extension.value)
+    cert = Certificate.objects.get()
+    assert cert.pub.loaded.public_key() == mldsa_csr.public_key()
+    assert cert.extensions[ExtensionOID.KEY_USAGE] == extension
