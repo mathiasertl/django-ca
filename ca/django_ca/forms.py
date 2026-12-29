@@ -227,7 +227,7 @@ class CreateCertificateBaseForm(CertificateModelForm):
             # TODO: this still assumes storages backend
             self.add_error("password", "Certificate authority is not usable.")
 
-        if ca.key_type in ("Ed448", "Ed25519") and algorithm is not None:
+        if ca.key_type in constants.FIXED_PARAMETER_KEY_TYPES and algorithm is not None:
             self.add_error(
                 "algorithm",
                 _("%(key_type)s-based certificate authorities do not use a signature hash algorithm.")
@@ -238,7 +238,7 @@ class CreateCertificateBaseForm(CertificateModelForm):
                 "algorithm",
                 _("DSA-based certificate authorities require a SHA-256 signature hash algorithm."),
             )
-        elif ca.key_type not in ("Ed448", "Ed25519") and algorithm is None:
+        elif ca.key_type not in constants.FIXED_PARAMETER_KEY_TYPES and algorithm is None:
             self.add_error(
                 "algorithm",
                 _("%(key_type)s-based certificate authorities require a signature hash algorithm.")

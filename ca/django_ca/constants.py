@@ -658,6 +658,10 @@ PRIVATE_KEY_TYPES: tuple[type[CertificateIssuerPrivateKeyTypes], ...] = (
 )
 PARSABLE_KEY_TYPES: tuple["ParsableKeyType", ...] = ("RSA", "DSA", "EC", "Ed25519", "Ed448")
 
+#: Key types where the type already determines all parameters. Keys of these types have no configurable key
+#: size or elliptic curve, and do not allow a hash algorithm for signing.
+FIXED_PARAMETER_KEY_TYPES: tuple["ParsableKeyType", ...] = ("Ed25519", "Ed448")
+
 TLS_FEATURE_KEYS = MappingProxyType(
     {
         x509.TLSFeatureType.status_request: "status_request",

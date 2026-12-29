@@ -422,7 +422,7 @@ class OCSPKeyBackend(KeyBackendBase):
         :py:func:`~django_ca.key_backends.OCSPKeyBackend.create_private_key`. You are not obliged to use
         this function, it is here merely for convenience.
         """
-        if key_type in ("Ed25519", "Ed448"):
+        if key_type in constants.FIXED_PARAMETER_KEY_TYPES:
             return None
         if key_type == "DSA":
             return model_settings.get_default_dsa_signature_hash_algorithm()

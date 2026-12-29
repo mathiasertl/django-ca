@@ -418,7 +418,7 @@ def validate_private_key_parameters(
         if not isinstance(elliptic_curve, ec.EllipticCurve):
             raise ValueError(f"{elliptic_curve}: Must be a subclass of ec.EllipticCurve")
 
-    if key_type in ("Ed448", "Ed25519"):
+    if key_type in constants.FIXED_PARAMETER_KEY_TYPES:
         if key_size is not None:
             raise ValueError(f"Key size is not supported for {key_type} keys.")
         if elliptic_curve is not None:
@@ -452,7 +452,7 @@ def validate_public_key_parameters(
 
         if not isinstance(algorithm, hashes.HashAlgorithm):
             raise ValueError(f"{key_type}: algorithm must be an instance of hashes.HashAlgorithm.")
-    elif algorithm is not None:  # Ed448 and Ed25519 keys do not allow hash algorithms
+    elif algorithm is not None:  # other key types do not allow hash algorithms
         raise ValueError(f"{key_type} keys do not allow an algorithm for signing.")
     return algorithm
 
