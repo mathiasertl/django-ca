@@ -88,6 +88,17 @@ Entries must link the GitHub issue they resolve:
 * Add support for XYZ (fixes `#123 <https://github.com/mathiasertl/django-ca/issues/123>`_).
 ```
 
+## Definition of done
+
+A feature or bugfix is done when:
+
+- Changes relevant to users or administrators are in the changelog of the version under development (see
+  "Changelog").
+- Anything it deprecates is listed in `docs/source/deprecation.rst`, under the version that removes it, and under
+  "Deprecation notices" in the changelog. Deprecated Python code raises the matching `RemovedInDjangoCA...Warning`
+  from `ca/django_ca/deprecation.py`.
+- Code quality checks, mypy and the tests pass (see "Code quality" and the `pytest` skill).
+
 ## Supported dependency versions
 
 Applies to cryptography, Django, acme and pydantic. The supported versions are listed in `[django-ca.release]` in
