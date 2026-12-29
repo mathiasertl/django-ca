@@ -74,7 +74,7 @@ def test_error(parser: ArgumentParser) -> None:
     assert_parser_error(
         parser,
         ["-v", "foo"],
-        f"""usage: pytest [-h] [-v YYYY-mm-ddTHH:MM:SS]
-pytest: error: argument -v/--value: foo: Must be a valid ISO 8601 datetime format (example: {example}).
+        f"""usage: {{script}} [-h] [-v YYYY-mm-ddTHH:MM:SS]
+{{script}}: error: argument -v/--value: foo: Must be a valid ISO 8601 datetime format (example: {example}).
 """,
     )
