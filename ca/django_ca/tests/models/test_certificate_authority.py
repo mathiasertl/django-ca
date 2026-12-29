@@ -68,6 +68,8 @@ from django_ca.tests.base.utils import (
     uri,
 )
 from django_ca.tests.models.base import assert_bundle
+from django_ca.typehints import MLDSAKeyType
+from django_ca.utils import generate_private_key
 
 pytestmark = pytest.mark.django_db
 
@@ -106,6 +108,26 @@ def test_key_type(usable_cas: list[CertificateAuthority]) -> None:
     assert cas["ec"].key_type == "EC"
     assert cas["ed25519"].key_type == "Ed25519"
     assert cas["ed448"].key_type == "Ed448"
+
+
+@pytest.mark.parametrize("key_type", ("ML-DSA-44", "ML-DSA-65", "ML-DSA-87"))
+def test_key_type_with_mldsa(subject: x509.Name, key_type: MLDSAKeyType) -> None:
+    """Test the key type for ML-DSA keys."""
+    private_key = generate_private_key(None, key_type, None)
+    now = datetime.now(tz=UTC)
+    certificate = (
+        x509.CertificateBuilder()
+        .subject_name(subject)
+        .issuer_name(subject)
+        .public_key(private_key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now)
+        .not_valid_after(now + timedelta(days=1))
+        .sign(private_key, None)
+    )
+    ca = CertificateAuthority()
+    ca.update_certificate(certificate)
+    assert ca.key_type == key_type
 
 
 def test_bundle_as_pem(root: CertificateAuthority, child: CertificateAuthority) -> None:

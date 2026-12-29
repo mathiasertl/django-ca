@@ -249,3 +249,14 @@ django.setup()
 import django_ca.tasks, django_ca.views
 """
     subprocess.run([sys.executable, "-c", code], check=True, cwd=settings.BASE_DIR)
+
+
+def test_key_types() -> None:
+    """Test that the key type constants are complete and consistent."""
+    literal, mldsa_literal = get_args(typehints.ParsableKeyType)
+    expected = {*get_args(literal), *get_args(mldsa_literal)}
+    assert set(constants.PARSABLE_KEY_TYPES) == expected
+    assert set(constants.PUBLIC_KEY_TYPE_MAPPING) == expected
+    assert set(constants.PRIVATE_KEY_TYPE_MAPPING) == expected
+    assert set(constants.MLDSA_PRIVATE_KEY_TYPE_MAPPING) == set(get_args(mldsa_literal))
+    assert set(constants.PUBLIC_KEY_TYPE_MAPPING.values()) == set(constants.PUBLIC_KEY_TYPES)

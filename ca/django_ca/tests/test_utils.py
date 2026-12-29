@@ -20,10 +20,12 @@ import typing
 from collections.abc import Iterable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from unittest import mock
 
 from cryptography import x509
+from cryptography.hazmat.backends.openssl.backend import backend
 from cryptography.hazmat.primitives import hashes
-from cryptography.hazmat.primitives.asymmetric import dsa, ec, ed448
+from cryptography.hazmat.primitives.asymmetric import dsa, ec, ed448, mldsa
 from cryptography.x509.oid import NameOID
 
 from django.test import TestCase, override_settings
@@ -80,6 +82,24 @@ class GeneratePrivateKeyTestCase(TestCase):
 
         ed448_key = generate_private_key(None, "Ed448", None)
         assert isinstance(ed448_key, ed448.Ed448PrivateKey)
+
+    def test_mldsa(self) -> None:
+        """Test generating ML-DSA keys."""
+        assert isinstance(generate_private_key(None, "ML-DSA-44", None), mldsa.MLDSA44PrivateKey)
+        assert isinstance(generate_private_key(None, "ML-DSA-65", None), mldsa.MLDSA65PrivateKey)
+        assert isinstance(generate_private_key(None, "ML-DSA-87", None), mldsa.MLDSA87PrivateKey)
+
+        with pytest.raises(ValueError, match=r"^Key size is not supported for ML-DSA-65 keys\.$"):
+            generate_private_key(2048, "ML-DSA-65", None)
+
+    def test_mldsa_not_supported_by_openssl(self) -> None:
+        """Test generating ML-DSA keys if OpenSSL does not support it."""
+        msg = r"^ML-DSA-65: Key type is not supported by the OpenSSL version used by cryptography\.$"
+        with (
+            mock.patch.object(backend, "mldsa_supported", return_value=False),
+            pytest.raises(ValueError, match=msg),
+        ):
+            generate_private_key(None, "ML-DSA-65", None)
 
     def test_dsa_default_key_size(self) -> None:
         """Test the default DSA key size."""
@@ -411,6 +431,9 @@ class ValidatePrivateKeyParametersTest(TestCase):
 
         assert validate_private_key_parameters("Ed25519", None, None) == (None, None)
         assert validate_private_key_parameters("Ed448", None, None) == (None, None)
+        assert validate_private_key_parameters("ML-DSA-44", None, None) == (None, None)
+        assert validate_private_key_parameters("ML-DSA-65", None, None) == (None, None)
+        assert validate_private_key_parameters("ML-DSA-87", None, None) == (None, None)
 
     def test_valid_parameters(self) -> None:
         """Test valid parameters."""
@@ -443,7 +466,7 @@ class ValidatePrivateKeyParametersTest(TestCase):
         with pytest.raises(ValueError, match=r"^secp192r1: Must be a subclass of ec\.EllipticCurve$"):
             validate_private_key_parameters("EC", None, "secp192r1")  # type: ignore
 
-        for key_type in ("Ed448", "Ed25519"):
+        for key_type in ("Ed448", "Ed25519", "ML-DSA-44", "ML-DSA-65", "ML-DSA-87"):
             with pytest.raises(ValueError, match=rf"^Key size is not supported for {key_type} keys\.$"):
                 validate_private_key_parameters(key_type, key_size, None)
             with pytest.raises(
@@ -460,7 +483,7 @@ class ValidatePublicKeyParametersTest(TestCase):
         for key_type in ("RSA", "DSA", "EC"):
             for algorithm in (hashes.SHA256(), hashes.SHA512()):
                 validate_public_key_parameters(key_type, algorithm)
-        for key_type in ("Ed448", "Ed25519"):
+        for key_type in ("Ed448", "Ed25519", "ML-DSA-44", "ML-DSA-65", "ML-DSA-87"):
             validate_public_key_parameters(key_type, None)  # type: ignore[arg-type]
 
     def test_invalid_parameters(self) -> None:
@@ -472,7 +495,7 @@ class ValidatePublicKeyParametersTest(TestCase):
             with pytest.raises(ValueError, match=msg):
                 validate_public_key_parameters(key_type, True)  # type: ignore[arg-type]
 
-        for key_type in ("Ed448", "Ed25519"):
+        for key_type in ("Ed448", "Ed25519", "ML-DSA-44", "ML-DSA-65", "ML-DSA-87"):
             msg = rf"^{key_type} keys do not allow an algorithm for signing\.$"
             with pytest.raises(ValueError, match=msg):
                 validate_public_key_parameters(key_type, hashes.SHA256())  # type: ignore[arg-type]

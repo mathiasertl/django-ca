@@ -18,7 +18,8 @@ import pytest
 from django_ca.key_backends.storages import StoragesBackend
 from django_ca.key_backends.storages.models import StoragesUsePrivateKeyOptions
 from django_ca.models import CertificateAuthority
-from django_ca.utils import get_private_key_type
+from django_ca.typehints import MLDSAKeyType
+from django_ca.utils import generate_private_key, get_private_key_type
 
 
 def test_get_private_key_type(key_backend: StoragesBackend, usable_cas: list[CertificateAuthority]) -> None:
@@ -38,3 +39,9 @@ def test_get_private_key_type_with_invalid_type() -> None:
     """Test passing an invalid type."""
     with pytest.raises(ValueError, match=r"^True: Unknown private key type.$"):
         get_private_key_type(True)  # type: ignore[arg-type]  # what we test
+
+
+@pytest.mark.parametrize("key_type", ("ML-DSA-44", "ML-DSA-65", "ML-DSA-87"))
+def test_get_private_key_type_with_mldsa(key_type: MLDSAKeyType) -> None:
+    """Test ML-DSA keys."""
+    assert get_private_key_type(generate_private_key(None, key_type, None)) == key_type

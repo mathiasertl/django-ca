@@ -72,7 +72,7 @@ class StoragesBackend(
     )
     use_model = StoragesUsePrivateKeyOptions
 
-    supported_key_types: tuple[ParsableKeyType, ...] = constants.PARSABLE_KEY_TYPES
+    supported_key_types: tuple[ParsableKeyType, ...] = ("RSA", "DSA", "EC", "Ed25519", "Ed448")
     supported_elliptic_curves: tuple[EllipticCurveName, ...] = tuple(constants.ELLIPTIC_CURVE_TYPES)
 
     # Backend options

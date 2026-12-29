@@ -26,8 +26,9 @@ import idna
 
 import asn1crypto.core
 from cryptography import x509
+from cryptography.exceptions import UnsupportedAlgorithm
 from cryptography.hazmat.primitives import hashes
-from cryptography.hazmat.primitives.asymmetric import dsa, ec, ed448, ed25519, rsa
+from cryptography.hazmat.primitives.asymmetric import dsa, ec, ed448, ed25519, mldsa, rsa
 from cryptography.hazmat.primitives.asymmetric.types import CertificateIssuerPrivateKeyTypes
 from cryptography.hazmat.primitives.serialization import Encoding
 
@@ -43,7 +44,7 @@ from django_ca.pydantic.validators import (
     is_power_two_validator,
     url_validator,
 )
-from django_ca.typehints import EncodingNames, ParsableKeyType, SignatureHashAlgorithm
+from django_ca.typehints import EncodingNames, MLDSAKeyType, ParsableKeyType, SignatureHashAlgorithm
 
 #: Regular expression to match general names.
 GENERAL_NAME_RE = re.compile("^(email|URI|IP|DNS|RID|dirName|otherName):(.*)", flags=re.IGNORECASE)
@@ -370,7 +371,7 @@ def validate_private_key_parameters(
 
 @typing.overload
 def validate_private_key_parameters(
-    key_type: typing.Literal["Ed448", "Ed25519"],
+    key_type: typing.Literal["Ed448", "Ed25519"] | MLDSAKeyType,
     key_size: int | None,
     elliptic_curve: ec.EllipticCurve | None,
 ) -> tuple[None, None]: ...
@@ -497,6 +498,14 @@ def generate_private_key(
 ) -> ed448.Ed448PrivateKey: ...
 
 
+@typing.overload
+def generate_private_key(
+    key_size: int | None,
+    key_type: MLDSAKeyType,
+    elliptic_curve: ec.EllipticCurve | None,
+) -> mldsa.MLDSA44PrivateKey | mldsa.MLDSA65PrivateKey | mldsa.MLDSA87PrivateKey: ...
+
+
 def generate_private_key(
     key_size: int | None,
     key_type: ParsableKeyType,
@@ -511,7 +520,7 @@ def generate_private_key(
     ----------
     key_size : int
         The size of the private key. The value is  ignored if ``key_type`` is not ``"DSA"`` or ``"RSA"``.
-    key_type : {'RSA', 'DSA', 'EC', 'Ed25519', 'Ed448'}
+    key_type : {'RSA', 'DSA', 'EC', 'Ed25519', 'Ed448', 'ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'}
         The type of the private key.
     elliptic_curve : :py:class:`~cg:cryptography.hazmat.primitives.asymmetric.ec.EllipticCurve`
         An elliptic curve to use for EC keys. This parameter is ignored if ``key_type`` is not ``"EC"``.
@@ -539,6 +548,15 @@ def generate_private_key(
     if key_type == "Ed448":
         validate_private_key_parameters(key_type, key_size, elliptic_curve)
         return ed448.Ed448PrivateKey.generate()
+    if key_type in ("ML-DSA-44", "ML-DSA-65", "ML-DSA-87"):
+        validate_private_key_parameters(key_type, key_size, elliptic_curve)
+        try:
+            return constants.MLDSA_PRIVATE_KEY_TYPE_MAPPING[key_type].generate()
+        except UnsupportedAlgorithm as ex:
+            # Wheels for cryptography always support ML-DSA, but it can also be built with an older OpenSSL.
+            raise ValueError(
+                f"{key_type}: Key type is not supported by the OpenSSL version used by cryptography."
+            ) from ex
 
     # COVERAGE NOTE: Unreachable code, as all possible key_types are handled above and
     #   validate_private_key_parameters would raise for any other key types.
@@ -547,16 +565,9 @@ def generate_private_key(
 
 def get_private_key_type(private_key: CertificateIssuerPrivateKeyTypes) -> ParsableKeyType:
     """Get the private key type as string from a given private key."""
-    if isinstance(private_key, constants.DSAPrivateKey):
-        return "DSA"
-    if isinstance(private_key, rsa.RSAPrivateKey):
-        return "RSA"
-    if isinstance(private_key, ec.EllipticCurvePrivateKey):
-        return "EC"
-    if isinstance(private_key, ed25519.Ed25519PrivateKey):
-        return "Ed25519"
-    if isinstance(private_key, ed448.Ed448PrivateKey):
-        return "Ed448"
+    for key_type, private_key_type in constants.PRIVATE_KEY_TYPE_MAPPING.items():
+        if isinstance(private_key, private_key_type):
+            return key_type
     raise ValueError(f"{private_key}: Unknown private key type.")
 
 

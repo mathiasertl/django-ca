@@ -54,6 +54,7 @@ from django_ca.typehints import (
     ExtensionKey,
     GeneralName,
     KeyUsage,
+    MLDSAKeyType,
     OtherName,
     ParsableKeyType,
     SignatureHashAlgorithm,
@@ -646,6 +647,9 @@ PUBLIC_KEY_TYPE_MAPPING: MappingProxyType[ParsableKeyType, type[CertificateIssue
             "EC": ec.EllipticCurvePublicKey,
             "Ed25519": ed25519.Ed25519PublicKey,
             "Ed448": ed448.Ed448PublicKey,
+            "ML-DSA-44": mldsa.MLDSA44PublicKey,
+            "ML-DSA-65": mldsa.MLDSA65PublicKey,
+            "ML-DSA-87": mldsa.MLDSA87PublicKey,
             "RSA": rsa.RSAPublicKey,
         }
     )
@@ -660,11 +664,53 @@ PRIVATE_KEY_TYPES: tuple[type[CertificateIssuerPrivateKeyTypes], ...] = (
     ed448.Ed448PrivateKey,
     rsa.RSAPrivateKey,
 )
-PARSABLE_KEY_TYPES: tuple["ParsableKeyType", ...] = ("RSA", "DSA", "EC", "Ed25519", "Ed448")
+
+#: Private key classes for ML-DSA (FIPS 204).
+MLDSA_PRIVATE_KEY_TYPE_MAPPING: MappingProxyType[
+    MLDSAKeyType,
+    type[mldsa.MLDSA44PrivateKey] | type[mldsa.MLDSA65PrivateKey] | type[mldsa.MLDSA87PrivateKey],
+] = MappingProxyType(
+    {
+        "ML-DSA-44": mldsa.MLDSA44PrivateKey,
+        "ML-DSA-65": mldsa.MLDSA65PrivateKey,
+        "ML-DSA-87": mldsa.MLDSA87PrivateKey,
+    }
+)
+PRIVATE_KEY_TYPE_MAPPING: MappingProxyType[ParsableKeyType, type[CertificateIssuerPrivateKeyTypes]] = (
+    MappingProxyType(
+        {
+            "DSA": DSAPrivateKey,
+            "EC": ec.EllipticCurvePrivateKey,
+            "Ed25519": ed25519.Ed25519PrivateKey,
+            "Ed448": ed448.Ed448PrivateKey,
+            "ML-DSA-44": mldsa.MLDSA44PrivateKey,
+            "ML-DSA-65": mldsa.MLDSA65PrivateKey,
+            "ML-DSA-87": mldsa.MLDSA87PrivateKey,
+            "RSA": rsa.RSAPrivateKey,
+        }
+    )
+)
+
+PARSABLE_KEY_TYPES: tuple["ParsableKeyType", ...] = (
+    "RSA",
+    "DSA",
+    "EC",
+    "Ed25519",
+    "Ed448",
+    "ML-DSA-44",
+    "ML-DSA-65",
+    "ML-DSA-87",
+)
 
 #: Key types where the type already determines all parameters. Keys of these types have no configurable key
 #: size or elliptic curve, and do not allow a hash algorithm for signing.
-FIXED_PARAMETER_KEY_TYPES: tuple["ParsableKeyType", ...] = ("Ed25519", "Ed448")
+FIXED_PARAMETER_KEY_TYPES: tuple["ParsableKeyType", ...] = (
+    "Ed25519",
+    "Ed448",
+    "ML-DSA-44",
+    "ML-DSA-65",
+    "ML-DSA-87",
+)
 
 TLS_FEATURE_KEYS = MappingProxyType(
     {

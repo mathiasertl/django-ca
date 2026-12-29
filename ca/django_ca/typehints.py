@@ -75,7 +75,10 @@ SignatureHashAlgorithmWithLegacy = hashes.MD5 | hashes.SHA1 | SignatureHashAlgor
 # Literals #
 ############
 
-ParsableKeyType = Literal["RSA", "DSA", "EC", "Ed25519", "Ed448"]
+MLDSAKeyType = Literal["ML-DSA-44", "ML-DSA-65", "ML-DSA-87"]
+"""Key types for ML-DSA, a post-quantum signature algorithm (FIPS 204)."""
+
+ParsableKeyType = Literal["RSA", "DSA", "EC", "Ed25519", "Ed448"] | MLDSAKeyType
 
 
 GeneralName = Literal["email", "URI", "IP", "DNS", "RID", "dirName", "otherName"]
