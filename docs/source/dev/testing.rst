@@ -10,6 +10,13 @@ Testing
 
 This will generate a code coverage report in ``docs/build/html/``.
 
+The full test suite takes a while. Use the ``-n`` option (provided by `pytest-xdist
+<https://pytest-xdist.readthedocs.io/>`_) to run tests in parallel, one process per CPU core:
+
+.. code-block:: console
+
+   $ pytest -n auto --no-selenium
+
 *************
 Test coverage
 *************

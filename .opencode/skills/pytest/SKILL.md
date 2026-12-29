@@ -8,6 +8,7 @@ description: Instructions for running, writing, and maintaining tests in this pr
 ```bash
 uv run pytest --no-selenium                       # all tests with coverage (slow)
 uv run pytest --no-selenium --no-cov               # skip coverage (much faster for local work)
+uv run pytest --no-selenium -n auto                # all tests in parallel (add --no-cov to skip coverage)
 uv run pytest ca/django_ca/tests/test_models.py           # single file
 uv run pytest ca/django_ca/tests/test_models.py::Cls::method  # single test
 uv run pytest -k "test_something"    # keyword filter
@@ -21,6 +22,8 @@ also only run the affected module.
 - `--cov-fail-under=100` is in `addopts` — 100% coverage is enforced by default. New code must be covered or
   use `# pragma: no cover` (version-conditional variants like `# pragma: only cryptography>46` also exist).
 - Tests run in **random order** by default (`pytest-random-order`).
+- Tests must also pass when run in parallel (`-n`, `pytest-xdist`): do not share files or other state outside of
+  the test database between tests, and do not rely on `sys.argv[0]`, which is `-c` in workers.
 - `DJANGO_SETTINGS_MODULE=ca.test_settings` is set automatically by pytest-env.
 - `ca/` and `docs/source/` are on `pythonpath` via pytest config — no need to set `PYTHONPATH` manually when
   running pytest.
