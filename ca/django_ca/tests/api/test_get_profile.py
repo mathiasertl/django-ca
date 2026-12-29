@@ -58,7 +58,7 @@ def test_get(api_client: Client) -> None:
             "key_usage": {
                 "critical": True,
                 "type": "key_usage",
-                "value": ["content_commitment", "digital_signature", "key_encipherment"],
+                "value": ["digital_signature"],
             },
             "ocsp_no_check": {"critical": False, "type": "ocsp_no_check", "value": None},
         },

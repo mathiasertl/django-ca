@@ -53,6 +53,39 @@ You can use a profile when signing certificates:
 Preconfigured profiles
 **********************
 
+All preconfigured profiles only set the ``digital_signature`` key usage, as it is valid for all supported key
+types. Other key usages are only required for special use cases and are not allowed for some key types:
+
+* RSA keys also require ``key_encipherment`` if a TLS server has to support clients that use the obsolete RSA
+  key exchange of TLS 1.2 and earlier.
+* To receive encrypted emails, RSA keys also require ``key_encipherment`` and EC keys require
+  ``key_agreement``. Ed25519, Ed448 and ML-DSA keys can only be used for signing emails.
+
+If required, set the key usage when signing a certificate:
+
+.. code-block:: console
+
+   $ python manage.py sign_cert --enduser --key-usage digitalSignature keyEncipherment ...
+
+You can also :ref:`update the profile <profiles-update-existing>`. Note that you have to specify all
+extensions of the profile, as the default extensions are replaced:
+
+.. code-block:: python
+
+   CA_PROFILES = {
+       "webserver": {
+           "extensions": {
+               "key_usage": {"critical": True, "value": ["digitalSignature", "keyEncipherment"]},
+               "extended_key_usage": {"value": ["serverAuth"]},
+           },
+       },
+   }
+
+.. versionchanged:: 3.3.0
+
+   Previously, profiles other than ``client`` also set ``key_encipherment`` and, depending on the profile,
+   ``content_commitment``, ``data_encipherment`` or ``key_agreement``.
+
 ``client``
 ==========
 
@@ -75,7 +108,10 @@ be used by a server to provide TLS connections, e.g. HTTPS.
    The profile name is actually a misnomer, as it cannot be used just for web servers but any server. The
    certificate could just as well be used by a mail server, MQTT server or anything else.
 
-It defines the following extensions:
+It defines the following extensions and values:
+
+* KeyUsage: digital_signature
+* ExtendedKeyUsage: serverAuth
 
 ``server``
 ==========
@@ -86,7 +122,7 @@ federated XMPP server).
 
 It defines the following extensions and values:
 
-* KeyUsage: digital_signature, key_agreement, key_encipherment
+* KeyUsage: digital_signature
 * ExtendedKeyUsage: clientAuth, serverAuth
 
 ``enduser``
@@ -96,7 +132,7 @@ Certificates with this profile can be used by users to perform client authentica
 
 It defines the following extensions and values:
 
-* KeyUsage: data_encipherment, digital_signature, key_encipherment
+* KeyUsage: digital_signature
 * ExtendedKeyUsage: clientAuth, codeSigning, emailProtection
 
 ``ocsp``
@@ -107,7 +143,7 @@ use this profile.
 
 It defines the following extensions and values:
 
-* KeyUsage: non_repudiation, digital_signature, key_encipherment
+* KeyUsage: digital_signature
 * ExtendedKeyUsage: OCSPSigning
 * OCSPNoCheck
 
@@ -390,6 +426,8 @@ itself. The ``ocsp`` profile thus already sets ``add_ocsp_url`` to ``False``.
 
 If your profile defines a CRL Distribution Points or Authority Information Access extension, CRL, OCSP and
 Issuer URLs from the CA will be appended if the ``add_..._url`` setting is ``True``.
+
+.. _profiles-update-existing:
 
 ***********************
 Update existing profile

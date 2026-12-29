@@ -12,7 +12,15 @@
 Settings
 ********
 
-No changes yet.
+* **BACKWARDS INCOMPATIBLE:** The :ref:`preconfigured profiles <profiles-predefined>` now only set the
+  `digitalSignature` key usage. Other key usages are not allowed for some key types and only required for
+  special use cases (see `#326 <https://github.com/mathiasertl/django-ca/issues/326>`_). You have to set the
+  key usage yourself if you use RSA keys and
+
+  * have TLS clients that only support the obsolete RSA key exchange of TLS 1.2 and earlier.
+  * want to receive encrypted emails with certificates using the ``enduser`` profile.
+
+  Certificates that are already issued are not affected.
 
 ******
 ACMEv2

@@ -139,7 +139,7 @@ def assert_ocsp_responder_certificate(ca: CertificateAuthority) -> Certificate:
         [
             ocsp_no_check(),
             extended_key_usage(ExtendedKeyUsageOID.OCSP_SIGNING),
-            key_usage(digital_signature=True, content_commitment=True, key_encipherment=True),
+            key_usage(digital_signature=True),
             expected_authority_information_access,
         ],
         signer=ca,

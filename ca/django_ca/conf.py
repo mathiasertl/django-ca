@@ -61,9 +61,14 @@ _KT = TypeVar("_KT")
 _KV = TypeVar("_KV")
 DictSetting = Annotated[dict[_KT, _KV], BeforeValidator(dict_env_validator)]
 
+# All default profiles only set the digitalSignature key usage, as it is valid for all supported key types:
+#
+# * TLS 1.3 (RFC 8446, section 4.4.2.2) and (EC)DHE cipher suites in earlier versions use the key only for
+#   signatures. Only the obsolete RSA key exchange (RFC 5246, section 7.4.2) requires keyEncipherment.
+# * keyEncipherment and dataEncipherment are not allowed for EC (RFC 8813, section 3), Ed25519 and Ed448
+#   (RFC 9295, section 3) and ML-DSA keys (RFC 9881, section 5). Except for EC keys, neither is keyAgreement.
 _DEFAULT_CA_PROFILES: dict[str, dict[str, object]] = {
     "client": {
-        # see: http://security.stackexchange.com/questions/68491/
         "description": _("A certificate for a client."),
         "extensions": {
             "key_usage": {
@@ -87,8 +92,6 @@ _DEFAULT_CA_PROFILES: dict[str, dict[str, object]] = {
                 "critical": True,
                 "value": [
                     "digitalSignature",
-                    "keyAgreement",
-                    "keyEncipherment",
                 ],
             },
             "extended_key_usage": {
@@ -101,15 +104,12 @@ _DEFAULT_CA_PROFILES: dict[str, dict[str, object]] = {
         },
     },
     "webserver": {
-        # see http://security.stackexchange.com/questions/24106/
         "description": _("A certificate for a webserver."),
         "extensions": {
             "key_usage": {
                 "critical": True,
                 "value": [
                     "digitalSignature",
-                    "keyAgreement",
-                    "keyEncipherment",
                 ],
             },
             "extended_key_usage": {
@@ -121,7 +121,6 @@ _DEFAULT_CA_PROFILES: dict[str, dict[str, object]] = {
         },
     },
     "enduser": {
-        # see: http://security.stackexchange.com/questions/30066/
         "description": _(
             "A certificate for an enduser, allows client authentication, code and email signing."
         ),
@@ -129,9 +128,7 @@ _DEFAULT_CA_PROFILES: dict[str, dict[str, object]] = {
             "key_usage": {
                 "critical": True,
                 "value": [
-                    "dataEncipherment",
                     "digitalSignature",
-                    "keyEncipherment",
                 ],
             },
             "extended_key_usage": {
@@ -152,9 +149,7 @@ _DEFAULT_CA_PROFILES: dict[str, dict[str, object]] = {
         "extensions": {
             "key_usage": {
                 "value": [
-                    "nonRepudiation",
                     "digitalSignature",
-                    "keyEncipherment",
                 ],
             },
             "extended_key_usage": {

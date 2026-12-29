@@ -91,9 +91,7 @@ def test_usable_cas(usable_ca: CertificateAuthority, subject: x509.Name) -> None
 
     actual = cert.extensions
 
-    assert actual[ExtensionOID.KEY_USAGE] == key_usage(
-        digital_signature=True, key_agreement=True, key_encipherment=True
-    )
+    assert actual[ExtensionOID.KEY_USAGE] == key_usage(digital_signature=True)
     assert actual[ExtensionOID.EXTENDED_KEY_USAGE] == extended_key_usage(ExtendedKeyUsageOID.SERVER_AUTH)
     assert_authority_key_identifier(usable_ca, cert)
 
@@ -122,9 +120,7 @@ def test_from_file(usable_root: CertificateAuthority, subject: x509.Name) -> Non
     assert_signature([usable_root], cert)
 
     actual = cert.extensions
-    assert actual[ExtensionOID.KEY_USAGE] == key_usage(
-        digital_signature=True, key_agreement=True, key_encipherment=True
-    )
+    assert actual[ExtensionOID.KEY_USAGE] == key_usage(digital_signature=True)
     assert actual[ExtensionOID.EXTENDED_KEY_USAGE] == extended_key_usage(ExtendedKeyUsageOID.SERVER_AUTH)
     assert ExtensionOID.SUBJECT_ALTERNATIVE_NAME not in actual
 
@@ -838,14 +834,19 @@ def test_with_mldsa(
     """Test signing a CSR with an ML-DSA key."""
     stdin = mldsa_csr.public_bytes(Encoding.PEM)
 
-    # The default profile has key usages that are not allowed for ML-DSA
-    msg = r"^Key usage not allowed for ML-DSA keys: keyEncipherment, keyAgreement$"
-    with assert_command_error(msg), assert_create_cert_signals(False, False):
-        sign_cert(usable_root, subject, stdin=stdin)
-    assert Certificate.objects.exists() is False
-
-    extension = key_usage(digital_signature=True)
-    sign_cert(usable_root, subject, stdin=stdin, key_usage=extension.value)
+    sign_cert(usable_root, subject, stdin=stdin)
     cert = Certificate.objects.get()
     assert cert.pub.loaded.public_key() == mldsa_csr.public_key()
-    assert cert.extensions[ExtensionOID.KEY_USAGE] == extension
+    assert cert.extensions[ExtensionOID.KEY_USAGE] == key_usage(digital_signature=True)
+
+
+def test_with_mldsa_with_disallowed_key_usage(
+    usable_root: CertificateAuthority, subject: x509.Name, mldsa_csr: x509.CertificateSigningRequest
+) -> None:
+    """Test that key usages not allowed for ML-DSA keys are an error."""
+    stdin = mldsa_csr.public_bytes(Encoding.PEM)
+    extension = key_usage(digital_signature=True, key_encipherment=True)
+    msg = r"^Key usage not allowed for ML-DSA keys: keyEncipherment$"
+    with assert_command_error(msg), assert_create_cert_signals(False, False):
+        sign_cert(usable_root, subject, stdin=stdin, key_usage=extension.value)
+    assert Certificate.objects.exists() is False
