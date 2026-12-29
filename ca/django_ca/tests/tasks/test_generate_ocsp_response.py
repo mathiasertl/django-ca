@@ -17,7 +17,8 @@ import pytest
 
 from django_ca.celery.messages import CacheOCSPResponseTaskArgs
 from django_ca.constants import ReasonFlags
-from django_ca.models import Certificate
+from django_ca.key_backends.db.models import DBUsePrivateKeyOptions
+from django_ca.models import Certificate, CertificateAuthority
 from django_ca.tasks import generate_ocsp_response
 from django_ca.tests.base.assertions import assert_ocsp_response_for_model
 from django_ca.tests.base.constants import CA_OCSP_RESPONSE_CACHE_EXPIRES, TIMESTAMPS
@@ -54,6 +55,18 @@ def test_cache_revoked_cert(child_cert: Certificate) -> None:
 
     child_cert.refresh_from_db()
     assert_ocsp_response_for_model(child_cert, expires=CA_OCSP_RESPONSE_CACHE_EXPIRES)
+
+
+@pytest.mark.usefixtures("ocsp_response_caching", "tmpcadir")
+def test_cache_mldsa_cert(mldsa_ca: CertificateAuthority, mldsa_cert: Certificate) -> None:
+    """Task caches a response signed with an ML-DSA key."""
+    mldsa_ca.generate_ocsp_key(DBUsePrivateKeyOptions())
+    generate_ocsp_response(CacheOCSPResponseTaskArgs(serial=mldsa_cert.serial, ca=False))
+
+    mldsa_cert.refresh_from_db()
+    assert_ocsp_response_for_model(
+        mldsa_cert, expires=CA_OCSP_RESPONSE_CACHE_EXPIRES, signature_hash_algorithm=None
+    )
 
 
 @pytest.mark.usefixtures("ocsp_response_caching")

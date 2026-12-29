@@ -25,18 +25,25 @@ from unittest import mock
 from unittest.mock import patch
 
 from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.serialization import Encoding
 from cryptography.x509 import ocsp
 from cryptography.x509.ocsp import OCSPCertStatus
 
-from django.test import Client
+from django.core.files.base import ContentFile
+from django.core.files.storage import storages
+from django.http import HttpResponse
+from django.test import Client, RequestFactory
 from django.urls import include, path, re_path, reverse
 
 import pytest
 from _pytest.logging import LogCaptureFixture
 
+from django_ca.conf import model_settings
 from django_ca.constants import ReasonFlags
+from django_ca.key_backends.db.models import DBUsePrivateKeyOptions
 from django_ca.modelfields import LazyCertificate
 from django_ca.models import Certificate, CertificateAuthority
+from django_ca.tests.base.assertions import assert_ocsp_response
 from django_ca.tests.base.constants import CERT_DATA, FIXTURES_DATA, FIXTURES_DIR, TIMESTAMPS
 from django_ca.tests.views.assertions import assert_ocsp_response_via_http
 from django_ca.utils import hex_to_bytes
@@ -544,3 +551,37 @@ def test_bad_responder_cert(caplog: LogCaptureFixture, client: Client) -> None:
     ocsp_response = ocsp.load_der_ocsp_response(response.content)
     assert ocsp_response.response_status == ocsp.OCSPResponseStatus.INTERNAL_ERROR
     assert "Could not read responder key/cert:" in caplog.text
+
+
+@pytest.mark.usefixtures("tmpcadir")
+def test_mldsa_responder_key(
+    rf: RequestFactory, mldsa_ca: CertificateAuthority, mldsa_cert: Certificate
+) -> None:
+    """Test a manually configured view where the responder uses an ML-DSA key."""
+    mldsa_ca.ocsp_key_backend_alias = "db"  # stores an unencrypted key, as required by the view
+    responder_cert = mldsa_ca.generate_ocsp_key(DBUsePrivateKeyOptions())
+    assert isinstance(responder_cert, Certificate)
+    pem = mldsa_ca.ocsp_key_backend_options["private_key"]["pem"]
+    storage = storages[model_settings.CA_DEFAULT_STORAGE_ALIAS]
+    key_path = storage.save("mldsa-ocsp.key", ContentFile(pem.encode()))
+    view = OCSPView.as_view(
+        ca=mldsa_ca.serial,
+        responder_key=key_path,
+        responder_cert=responder_cert.serial,
+        expires=timedelta(seconds=1200),
+    )
+
+    builder = ocsp.OCSPRequestBuilder().add_certificate(
+        mldsa_cert.pub.loaded, mldsa_ca.pub.loaded, hashes.SHA256()
+    )
+    data = builder.build().public_bytes(Encoding.DER)
+    response = view(rf.post("/", data=data, content_type="application/ocsp-request"))
+    assert isinstance(response, HttpResponse)
+    assert response.status_code == HTTPStatus.OK
+    assert_ocsp_response(
+        response.content,
+        mldsa_cert,
+        responder_certificate=responder_cert.pub.loaded,
+        expires=timedelta(seconds=1200),
+        signature_hash_algorithm=None,
+    )

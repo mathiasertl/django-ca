@@ -22,6 +22,7 @@ import pytest
 
 from django_ca.celery.messages import UseCertificateAuthorityTaskArgs
 from django_ca.conf import model_settings
+from django_ca.key_backends.hsm import HSMOCSPBackend
 from django_ca.models import Certificate, CertificateAuthority
 from django_ca.tasks import generate_ocsp_key
 from django_ca.tests.base.constants import CERT_DATA, TIMESTAMPS
@@ -74,3 +75,16 @@ def test_with_wrong_password(usable_pwd: CertificateAuthority) -> None:
     with pytest.raises(ValueError, match=r"^Could not decrypt private key - bad password\?$"):
         generate_ocsp_key(message)
     assert Certificate.objects.filter(profile="ocsp", ca=usable_pwd).exists() is False
+
+
+@pytest.mark.hsm
+def test_mldsa_with_hsm_backend(mldsa_ca: CertificateAuthority, hsm_ocsp_backend: HSMOCSPBackend) -> None:
+    """Test that the HSM OCSP key backend does not support CAs with an ML-DSA key."""
+    mldsa_ca.ocsp_key_backend_alias = hsm_ocsp_backend.alias
+    mldsa_ca.save()
+    with pytest.raises(ValueError, match=rf"^{mldsa_ca.key_type}: unknown key type$"):
+        generate_ocsp_key(UseCertificateAuthorityTaskArgs(serial=mldsa_ca.serial))
+
+    mldsa_ca.refresh_from_db()
+    assert mldsa_ca.ocsp_key_backend_options == {"private_key": {}, "certificate": {}}
+    assert Certificate.objects.filter(profile="ocsp", ca=mldsa_ca).exists() is False

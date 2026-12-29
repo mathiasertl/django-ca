@@ -20,7 +20,7 @@ import os
 import re
 import subprocess
 from collections.abc import Iterator
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import cast
 from unittest import mock
@@ -41,6 +41,7 @@ from pytest_django.fixtures import Settings
 from django_ca.constants import DEFAULT_KEY_BACKEND_KEY
 from django_ca.key_backends import key_backends, ocsp_key_backends
 from django_ca.key_backends.db.backend import DBBackend
+from django_ca.key_backends.db.models import DBCreatePrivateKeyOptions, DBUsePrivateKeyOptions
 from django_ca.key_backends.hsm import HSMBackend, HSMOCSPBackend
 from django_ca.key_backends.hsm.session import SessionPool
 from django_ca.key_backends.storages import StoragesBackend
@@ -271,6 +272,31 @@ def mldsa_csr(request: pytest.FixtureRequest, hostname: str) -> x509.Certificate
         .subject_name(x509.Name([]))
         .add_extension(x509.SubjectAlternativeName([x509.DNSName(hostname)]), critical=False)
         .sign(request.param.generate(), None)
+    )
+
+
+@pytest.fixture(params=("ML-DSA-44", "ML-DSA-65", "ML-DSA-87"))
+def mldsa_ca(request: pytest.FixtureRequest) -> CertificateAuthority:
+    """Parametrized fixture for CAs with a (newly generated) ML-DSA key stored in the database."""
+    request.getfixturevalue("db")
+    return CertificateAuthority.objects.init(
+        "mldsa",
+        key_backends["db"],
+        DBCreatePrivateKeyOptions(key_type=request.param),
+        subject=x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "mldsa.example.com")]),
+        key_type=request.param,
+        not_after=datetime.now(tz=UTC) + timedelta(days=365),
+    )
+
+
+@pytest.fixture
+def mldsa_cert(mldsa_ca: CertificateAuthority) -> Certificate:
+    """Fixture for a certificate signed by an ML-DSA CA."""
+    return Certificate.objects.create_cert(
+        mldsa_ca,
+        DBUsePrivateKeyOptions(),
+        CERT_DATA["root-cert"]["csr"]["parsed"],
+        subject=x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "cert.example.com")]),
     )
 
 

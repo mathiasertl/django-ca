@@ -51,7 +51,7 @@ from django.core.management import CommandError
 import pytest
 
 from django_ca.conf import model_settings
-from django_ca.constants import ReasonFlags
+from django_ca.constants import MLDSA_PUBLIC_KEY_TYPES, ReasonFlags
 from django_ca.key_backends.storages.models import StoragesUsePrivateKeyOptions
 from django_ca.models import Certificate, CertificateAuthority, CertificateRevocationList, X509CertMixin
 from django_ca.signals import post_create_ca, post_issue_cert, post_sign_cert, pre_create_ca, pre_sign_cert
@@ -479,7 +479,7 @@ def assert_ocsp_signature(public_key: CertificateIssuerPublicKeyTypes, response:
     elif isinstance(public_key, dsa.DSAPublicKey):
         hash_algorithm = cast(hashes.HashAlgorithm, hash_algorithm)  # to make mypy happy
         public_key.verify(response.signature, tbs_response, hash_algorithm)
-    elif isinstance(public_key, ed25519.Ed25519PublicKey | ed448.Ed448PublicKey):
+    elif isinstance(public_key, (ed25519.Ed25519PublicKey, ed448.Ed448PublicKey, *MLDSA_PUBLIC_KEY_TYPES)):
         public_key.verify(response.signature, tbs_response)
     else:  # pragma: no cover
         # All valid types should be implemented, but if you see this happen, go here:

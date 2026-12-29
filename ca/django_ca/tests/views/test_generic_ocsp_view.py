@@ -37,6 +37,7 @@ from pytest_django import DjangoAssertNumQueries
 
 from django_ca.celery.messages import CacheOCSPResponseTaskArgs
 from django_ca.conf import model_settings
+from django_ca.key_backends.db.models import DBUsePrivateKeyOptions
 from django_ca.key_backends.hsm.models import HSMUsePrivateKeyOptions
 from django_ca.key_backends.storages.models import StoragesUsePrivateKeyOptions
 from django_ca.models import Certificate, CertificateAuthority
@@ -145,6 +146,36 @@ def test_db_ocsp_key(client: Client, root_cert: Certificate, usable_root: Certif
 
     response = ocsp_request(client, root_cert)
     assert_ocsp_response_via_http(response, root_cert, signature_hash_algorithm=hashes.SHA256)
+
+
+@pytest.mark.usefixtures("tmpcadir")
+@pytest.mark.parametrize("ocsp_key_backend", ("default", "db"))
+def test_mldsa_certificate_authority(
+    client: Client, mldsa_ca: CertificateAuthority, mldsa_cert: Certificate, ocsp_key_backend: str
+) -> None:
+    """Test fetching OCSP responses (good, with nonce and revoked) for an ML-DSA certificate authority."""
+    mldsa_ca.ocsp_key_backend_alias = ocsp_key_backend
+    mldsa_ca.save()
+    responder_cert = mldsa_ca.generate_ocsp_key(DBUsePrivateKeyOptions())
+    assert isinstance(responder_cert, Certificate)
+    responder_public_key = responder_cert.pub.loaded.public_key()
+    assert isinstance(responder_public_key, type(mldsa_ca.pub.loaded.public_key()))
+    assert responder_public_key != mldsa_ca.pub.loaded.public_key()
+
+    response = ocsp_request(client, mldsa_cert)
+    assert_ocsp_response_via_http(response, mldsa_cert, signature_hash_algorithm=None)
+
+    response = ocsp_request(client, mldsa_cert, nonce=b"foo", method="post")
+    assert_ocsp_response_via_http(response, mldsa_cert, nonce=b"foo", signature_hash_algorithm=None)
+
+    mldsa_cert.revoke()
+    response = ocsp_request(client, mldsa_cert)
+    assert_ocsp_response_via_http(
+        response,
+        mldsa_cert,
+        certificate_status=ocsp.OCSPCertStatus.REVOKED,
+        signature_hash_algorithm=None,
+    )
 
 
 def test_response_validity(client: Client, child_cert: Certificate) -> None:
