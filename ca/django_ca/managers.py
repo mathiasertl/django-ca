@@ -32,7 +32,11 @@ from django.utils import timezone
 
 from django_ca import constants
 from django_ca.conf import model_settings
-from django_ca.extensions.utils import format_extensions, get_formatting_context
+from django_ca.extensions.utils import (
+    format_extensions,
+    get_formatting_context,
+    validate_mldsa_key_usage,
+)
 from django_ca.key_backends.base import KeyBackend
 from django_ca.modelfields import LazyCertificateSigningRequest
 from django_ca.openssh import SshHostCaExtension, SshUserCaExtension
@@ -402,6 +406,10 @@ class CertificateAuthorityManager(
                 critical=constants.EXTENSION_DEFAULT_CRITICAL[ExtensionOID.KEY_USAGE],
                 value=self.model.DEFAULT_KEY_USAGE,
             )
+
+        # Validate key usage before the private key is generated
+        if key_type in constants.MLDSA_PRIVATE_KEY_TYPE_MAPPING:
+            validate_mldsa_key_usage(extensions_dict.values())
 
         serial = x509.random_serial_number()
 

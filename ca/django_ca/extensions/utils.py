@@ -190,9 +190,20 @@ def validate_key_usage(
     ValueError
         If the extension has a key usage that is not allowed, or lacks a required key usage.
     """
-    if not isinstance(public_key, MLDSA_PUBLIC_KEY_TYPES):
-        return
+    if isinstance(public_key, MLDSA_PUBLIC_KEY_TYPES):
+        validate_mldsa_key_usage(extensions)
 
+
+def validate_mldsa_key_usage(extensions: Iterable[x509.Extension[x509.ExtensionType]]) -> None:
+    """Validate that a KeyUsage extension in `extensions` is allowed for ML-DSA keys.
+
+    Use :py:func:`~django_ca.extensions.utils.validate_key_usage` if you already have a public key.
+
+    Raises
+    ------
+    ValueError
+        If the extension has a key usage that is not allowed, or lacks a required key usage.
+    """
     key_usage = next((ext.value for ext in extensions if isinstance(ext.value, x509.KeyUsage)), None)
     if key_usage is None:
         return

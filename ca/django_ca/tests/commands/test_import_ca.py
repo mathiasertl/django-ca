@@ -63,7 +63,8 @@ from django_ca.tests.base.utils import (
     issuer_alternative_name,
     uri,
 )
-from django_ca.utils import get_cert_builder
+from django_ca.typehints import MLDSAKeyType
+from django_ca.utils import generate_private_key, get_cert_builder
 
 pytestmark = [pytest.mark.usefixtures("tmpcadir"), pytest.mark.usefixtures("db")]
 
@@ -405,6 +406,38 @@ def test_bogus_private_key(ca_name: str) -> None:
     pem_path = CERT_DATA["root"]["pub_path"]
     with assert_command_error(r"^Unable to load private key\.$"):
         import_ca(ca_name, Path(__file__).resolve(), pem_path)
+
+
+@pytest.mark.parametrize("key_type", ("ML-DSA-44", "ML-DSA-65", "ML-DSA-87"))
+@pytest.mark.parametrize("backend", ("default", "db"))
+def test_mldsa(
+    tmp_path: Path, ca_name: str, subject: x509.Name, key_type: MLDSAKeyType, backend: str
+) -> None:
+    """Test importing a CA with an ML-DSA key."""
+    private_key = generate_private_key(None, key_type, None)
+    now = datetime.now(tz=UTC)
+    certificate = (
+        x509.CertificateBuilder()
+        .subject_name(subject)
+        .issuer_name(subject)
+        .public_key(private_key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now)
+        .not_valid_after(now + timedelta(days=10))
+        .add_extension(x509.BasicConstraints(ca=True, path_length=None), critical=True)
+        .sign(private_key, None)
+    )
+    key_path = tmp_path / "ca.key"
+    key_path.write_bytes(private_key.private_bytes(Encoding.PEM, PrivateFormat.PKCS8, NoEncryption()))
+    pem_path = tmp_path / "ca.pem"
+    pem_path.write_bytes(certificate.public_bytes(Encoding.PEM))
+
+    ca = import_ca(ca_name, key_path, pem_path, key_backend=key_backends[backend])
+    assert ca.key_type == key_type
+    assert ca.pub.loaded == certificate
+
+    # Make sure that the imported key is usable
+    private_key.public_key().verify(ca.sign_data(b"data"), b"data")
 
 
 def test_invalid_private_key_type(tmp_path: Path, ca_name: str, x448_private_key: X448PrivateKey) -> None:

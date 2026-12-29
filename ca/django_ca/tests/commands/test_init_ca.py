@@ -17,6 +17,7 @@ import io
 import re
 from collections.abc import Iterator
 from datetime import timedelta
+from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock, call, patch
 
@@ -82,6 +83,7 @@ from django_ca.tests.base.utils import (
 )
 from django_ca.typehints import (
     EllipticCurveName,
+    MLDSAKeyType,
     ParsableKeyType,
     SignatureHashAlgorithm,
     SignatureHashAlgorithmName,
@@ -1511,6 +1513,84 @@ def test_root_ca_issuer(ca_name: str) -> None:
         assert_create_ca_signals(False, False),
     ):
         init_ca(name=ca_name, authority_information_access=aia.value)
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("tmpcadir")
+@pytest.mark.parametrize("key_type", ("ML-DSA-44", "ML-DSA-65", "ML-DSA-87"))
+@pytest.mark.parametrize("password", (None, b"password"))
+@pytest.mark.freeze_time(TIMESTAMPS["everything_valid"])  # otherwise CRLs might have rounding errors
+def test_mldsa_with_storages_backend(
+    key_backend: StoragesBackend, key_type: MLDSAKeyType, password: bytes | None
+) -> None:
+    """Test creating and using a CA with an ML-DSA key."""
+    ca = init_ca("mldsa", key_type=key_type, password=password)
+    options = StoragesUsePrivateKeyOptions(password=password)
+
+    assert ca.key_type == key_type
+    assert ca.algorithm is None
+    assert ca.extensions[ExtensionOID.KEY_USAGE] == key_usage(crl_sign=True, key_cert_sign=True)
+    assert_signature([ca], ca)
+    assert_ocsp_responder_certificate(ca)
+
+    key = key_backend.get_key(ca, options)
+    assert isinstance(key, constants.MLDSA_PRIVATE_KEY_TYPE_MAPPING[key_type])
+    assert key.public_key() == ca.pub.loaded.public_key()
+
+    # CRLs
+    assert_crls(ca)
+
+    # End-entity certificate
+    csr = CERT_DATA["root-cert"]["csr"]["parsed"]
+    cert = Certificate.objects.create_cert(ca, options, csr, subject=x509.Name([cn("cert.example.com")]))
+    assert_signature([ca], cert)
+
+    # Raw data
+    public_key = ca.pub.loaded.public_key()
+    assert isinstance(public_key, constants.MLDSA_PUBLIC_KEY_TYPES)
+    public_key.verify(ca.sign_data(b"data", key_backend_options=options), b"data")
+    msg = r"^algorithm, padding and signature_algorithm are not allowed for this key type\.$"
+    with pytest.raises(ValueError, match=msg):
+        ca.sign_data(b"data", key_backend_options=options, algorithm=hashes.SHA256())
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("tmpcadir")
+@pytest.mark.freeze_time(TIMESTAMPS["everything_valid"])
+def test_mldsa_with_intermediate_ca() -> None:
+    """Test an intermediate CA with a different ML-DSA variant than its parent."""
+    parent = init_ca("parent", key_type="ML-DSA-87", path_length=1)
+    ca = init_ca("child", key_type="ML-DSA-65", parent=parent)
+    assert ca.parent == parent
+    assert parent.key_type == "ML-DSA-87"
+    assert ca.key_type == "ML-DSA-65"
+    assert_signature([parent], ca)
+    assert_authority_key_identifier(parent, ca)
+
+
+@pytest.mark.django_db
+def test_mldsa_with_disallowed_key_usage(ca_name: str, tmpcadir: Path) -> None:
+    """Test that no private key is generated if the key usage is not allowed."""
+    usage = key_usage(key_cert_sign=True, key_encipherment=True).value
+    msg = r"^Key usage not allowed for ML-DSA keys: keyEncipherment$"
+    with assert_command_error(msg), assert_create_ca_signals(False, False):
+        init_ca(ca_name, key_type="ML-DSA-65", key_usage=usage)
+    assert not CertificateAuthority.objects.exists()
+    assert not list(tmpcadir.glob("**/*.key"))
+
+
+def test_mldsa_with_algorithm(ca_name: str) -> None:
+    """Test that a signature hash algorithm is not allowed for ML-DSA keys."""
+    with assert_command_error(r"^ML-DSA-65 keys do not allow an algorithm for signing\.$"):
+        init_ca(ca_name, key_type="ML-DSA-65", algorithm=hashes.SHA256())
+
+
+@pytest.mark.usefixtures("softhsm_token")
+@pytest.mark.hsm
+def test_mldsa_not_supported_by_hsm_backend(ca_name: str) -> None:
+    """Test that the HSM backend does not support ML-DSA keys."""
+    with assert_command_error(r"^ML-DSA-65: Key type not supported by hsm key backend\.$"):
+        init_ca(ca_name, key_backend=key_backends["hsm"], key_type="ML-DSA-65")
 
 
 def test_key_type_not_supported_by_backend(settings: Settings, ca_name: str) -> None:

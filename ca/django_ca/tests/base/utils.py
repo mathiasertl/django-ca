@@ -45,6 +45,7 @@ from django.test import override_settings
 from django.urls import reverse
 from django.utils.crypto import get_random_string
 
+from django_ca.constants import MLDSA_PUBLIC_KEY_TYPES
 from django_ca.extensions import extension_as_text
 from django_ca.key_backends import KeyBackend
 from django_ca.models import Certificate, CertificateAuthority, X509CertMixin
@@ -655,8 +656,8 @@ def verify_signature(cert: x509.Certificate, issuer: x509.Certificate) -> None:
             cert.tbs_certificate_bytes,
             ec.ECDSA(cert.signature_hash_algorithm),  # type: ignore[arg-type]
         )
-    elif isinstance(pub, (ed25519.Ed25519PublicKey, ed448.Ed448PublicKey)):
-        # Ed25519/Ed448 embed the hash; no algorithm argument
+    elif isinstance(pub, (ed25519.Ed25519PublicKey, ed448.Ed448PublicKey, *MLDSA_PUBLIC_KEY_TYPES)):
+        # Ed25519/Ed448/ML-DSA embed the hash; no algorithm argument
         pub.verify(cert.signature, cert.tbs_certificate_bytes)
     elif isinstance(pub, dsa.DSAPublicKey):
         pub.verify(
