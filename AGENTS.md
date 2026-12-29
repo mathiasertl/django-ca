@@ -169,7 +169,7 @@ The `docs/Makefile` auto-generates `docs/source/_files/openapi.json` and `docs/s
 |---|---|
 | `python dev.py init-demo` | Seed demo DB (runs migrate + recreate-fixtures) |
 | `python dev.py code-quality` | ruff + pre-commit + Django checks |
-| `python dev.py validate state` | Version/matrix consistency across all config files |
+| `python dev.py validate state` | Version/matrix consistency across all config files (`--quiet` shows only errors) |
 | `python dev.py validate license-headers` | GPL-3 header check |
 | `python dev.py recreate-fixtures` | Regenerate test fixture files in `tests/fixtures/` |
 | `python dev.py build ...` | Build artifacts |

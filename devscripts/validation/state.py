@@ -26,9 +26,8 @@ from typing import ParamSpec
 import yaml
 from termcolor import colored
 
-from devscripts import config
+from devscripts import config, out
 from devscripts.commands import CommandError, DevCommand
-from devscripts.out import disabled, err, info
 
 CheckFuncSpec = ParamSpec("CheckFuncSpec")
 
@@ -47,6 +46,15 @@ TOX_ENV_SHORT_NAMES = {
 }
 
 
+class OutputState:
+    """State used to suppress everything but errors in quiet mode."""
+
+    quiet: bool = False
+
+    # Path currently being checked, if it was not yet printed (only used in quiet mode).
+    pending_path: str | os.PathLike[str] | None = None
+
+
 def get_expected_version_line() -> str:
     """Get expected string for README and intro.rst."""
     min_pyver = config.PYTHON_RELEASES[0]
@@ -58,9 +66,35 @@ def get_expected_version_line() -> str:
     )
 
 
-def check_path(path: str | os.PathLike[str]) -> None:
-    """Output the path to check."""
+def print_path(path: str | os.PathLike[str]) -> None:
+    """Print the path being checked."""
     print(f"* Checking {colored(str(path), attrs=['bold'])}")
+
+
+def check_path(path: str | os.PathLike[str]) -> None:
+    """Output the path to check. In quiet mode, output is deferred until the first error for this path."""
+    if OutputState.quiet:
+        OutputState.pending_path = path
+    else:
+        print_path(path)
+
+
+def err(msg: str) -> int:
+    """Print an error message, preceded by the current path if it was not yet printed."""
+    if OutputState.pending_path is not None:
+        print_path(OutputState.pending_path)
+        OutputState.pending_path = None
+    return out.err(msg)
+
+
+def info(msg: str) -> int:
+    """Print an informational message, unless in quiet mode."""
+    return 0 if OutputState.quiet else out.info(msg)
+
+
+def disabled(msg: str) -> int:
+    """Print a message for a disabled check, unless in quiet mode."""
+    return 0 if OutputState.quiet else out.disabled(msg)
 
 
 def import_mod(name: str, path: str | os.PathLike[str]) -> types.ModuleType:
@@ -88,6 +122,9 @@ def check(
 ) -> int:
     """Run a given check."""
     errors = func(*args, **kwargs)
+    if OutputState.quiet:
+        return errors
+
     if errors == 1:
         print(colored(f"{errors} error found.", "red", attrs=["bold"]))
     elif errors:
@@ -449,8 +486,11 @@ class Command(DevCommand):
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--release-branch", action="store_true", default=False)
+        parser.add_argument("-q", "--quiet", action="store_true", default=False, help="Only show errors.")
 
     def handle(self, args: argparse.Namespace) -> None:
+        OutputState.quiet = args.quiet
+        OutputState.pending_path = None
         release_branch = args.release_branch or os.environ.get("GITHUB_REF_NAME", "").startswith("release/")
 
         total_errors = check(check_github_actions_tests, release_branch)

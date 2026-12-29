@@ -45,7 +45,7 @@ jobs:
 
       # Will show outdated dependencies, etc
       - name: Validate state
-        run: uv run python dev.py validate state
+        run: uv run python dev.py validate state --quiet
 
       - name: Check license headers
         run: uv run python dev.py validate license-headers
