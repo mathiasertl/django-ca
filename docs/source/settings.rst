@@ -234,6 +234,8 @@ CA_DEFAULT_NAME_ORDER
 CA_DEFAULT_PRIVATE_KEY_TYPE
     .. pydantic-setting:: CA_DEFAULT_PRIVATE_KEY_TYPE
 
+    Please see :ref:`cli_cas_key_type` for a list of valid values.
+
     Note that this setting is *not* used when generating OCSP responder certificates, where the default
     private key type is the same as the certificate authority.
 

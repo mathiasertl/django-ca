@@ -68,12 +68,39 @@ Private key parameters
 The private key generated for your certificate authority may vary based on key type, key size and elliptic
 curve used.
 
+.. _cli_cas_key_type:
+
 Key type
 --------
 
 The type of private key can be configured with the ``--key-type`` parameter. Currently supported values are
-``RSA`` (the default), ``EC`` (for elliptic curve cryptography based keys), ``Ed448``, and ``Ed25519``.
-``DSA`` is also supported but the use is discouraged.
+``RSA`` (the default), ``EC`` (for elliptic curve cryptography based keys), ``Ed448``, ``Ed25519``,
+``ML-DSA-44``, ``ML-DSA-65`` and ``ML-DSA-87``. ``DSA`` is also supported but the use is discouraged.
+
+.. _cli_cas_ml_dsa:
+
+ML-DSA keys
+~~~~~~~~~~~
+
+ML-DSA (`FIPS 204 <https://csrc.nist.gov/pubs/fips/204/final>`_) is a signature algorithm designed to be
+secure against attacks by quantum computers. ``ML-DSA-44`` has the smallest keys and signatures,
+``ML-DSA-87`` offers the highest security level:
+
+.. code-block:: console
+
+   $ python manage.py init_ca --key-type=ML-DSA-65 ...
+
+Before using ML-DSA keys, note that:
+
+* Many clients do not support ML-DSA yet and will not be able to validate certificates.
+* Keys and signatures are a lot larger than those of other key types, and so are certificates.
+* The :ref:`HSM backend <hsm_backend>` and the :ref:`HSM OCSP key backend <key_backends_ocsp_hsm_backend>` do
+  not support ML-DSA keys.
+* You cannot use :doc:`ACMEv2 </acme>` to get certificates for ML-DSA keys.
+* ML-DSA keys can only be used for signatures. Certificates for ML-DSA keys cannot use the
+  ``keyEncipherment``, ``dataEncipherment`` or ``keyAgreement`` key usage (`RFC 9881, section 5
+  <https://datatracker.ietf.org/doc/html/rfc9881#section-5>`_). Trying to issue such a certificate is an
+  error, even if the key usage is set by a :doc:`profile </profiles>`.
 
 Key size
 --------
@@ -122,8 +149,8 @@ algorithm:
 
    $ python manage.py init_ca --algorithm=SHA-384 ...
 
-Ed448 and and Ed25519 keys do not use a signature hash algorithm and an error will be raised if you pass the
-``--algorithm`` option with these key types.
+Ed448, Ed25519 and ML-DSA keys do not use a signature hash algorithm and an error will be raised if you pass
+the ``--algorithm`` option with these key types.
 
 CRL URLs
 ========

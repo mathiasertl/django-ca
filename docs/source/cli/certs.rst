@@ -157,7 +157,7 @@ For example, to sign a certificate using SHA-384:
 
    $ python manage.py sign_cert --algorithm=SHA-384 ...
 
-Certificate authorities that use an Ed448- or Ed25519-based private key, do not use a hash algorithm when
+Certificate authorities that use an Ed448, Ed25519 or ML-DSA private key do not use a hash algorithm when
 signing certificates, so an error will be raised if you pass the ``--algorithm`` option with such certificate
 authorities.
 

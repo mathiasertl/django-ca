@@ -8,6 +8,11 @@
     bytecode
     distroless
 
+* Add support for :ref:`ML-DSA keys <cli_cas_ml_dsa>` (``ML-DSA-44``, ``ML-DSA-65`` and ``ML-DSA-87``), a
+  post-quantum signature algorithm, for both certificate authorities and end-entity certificates (fixes `#326
+  <https://github.com/mathiasertl/django-ca/issues/326>`_). The HSM backends and ACMEv2 do not support these
+  keys.
+
 ********
 Settings
 ********
@@ -41,7 +46,9 @@ OCSP and CRLs
 REST API
 ********
 
-No changes yet.
+* Signing a certificate now returns an HTTP 400 response with the reason if the key usage is not allowed for
+  the public key in the CSR or if the type of the public key is not supported (see `#326
+  <https://github.com/mathiasertl/django-ca/issues/326>`_).
 
 ************
 Command-line
