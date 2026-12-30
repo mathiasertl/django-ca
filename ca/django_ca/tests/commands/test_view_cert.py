@@ -245,6 +245,49 @@ Digest:
   SHA3/384: {sha3_384}
   SHA3/512: {sha3_512}
 """,
+    "mldsa65-cert": """* Subject:
+  * countryName (C): AT
+  * stateOrProvinceName (ST): Vienna
+  * localityName (L): Vienna
+  * organizationName (O): Django CA
+  * organizationalUnitName (OU): Django CA Testsuite
+  * commonName (CN): {name}.example.com
+* Serial: {serial_colons}
+* Issuer:
+  * commonName (CN): mldsa65.example.com
+* Not valid before: {not_before_str}
+* Not valid after: {not_after_str}
+* Status: Valid
+* No watchers
+
+Certificate extensions:
+* Authority Information Access{authority_information_access_critical}:
+{authority_information_access_text}
+* Authority Key Identifier{authority_key_identifier_critical}:
+{authority_key_identifier_text}
+* Basic Constraints (critical):
+{basic_constraints_text}
+* CRL Distribution Points{crl_distribution_points_critical}:
+{crl_distribution_points_text}
+* Extended Key Usage{extended_key_usage_critical}:
+{extended_key_usage_text}
+* Key Usage{key_usage_critical}:
+{key_usage_text}
+* Subject Alternative Name{subject_alternative_name_critical}:
+{subject_alternative_name_text}
+* Subject Key Identifier{subject_key_identifier_critical}:
+{subject_key_identifier_text}
+
+Digest:
+  SHA-224: {sha224}
+  SHA-256: {sha256}
+  SHA-384: {sha384}
+  SHA-512: {sha512}
+  SHA3/224: {sha3_224}
+  SHA3/256: {sha3_256}
+  SHA3/384: {sha3_384}
+  SHA3/512: {sha3_512}
+""",
     "pwd-cert": """* Subject:
   * countryName (C): AT
   * stateOrProvinceName (ST): Vienna

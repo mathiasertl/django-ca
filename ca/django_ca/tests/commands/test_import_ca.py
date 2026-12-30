@@ -23,7 +23,7 @@ import pkcs11
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes
-from cryptography.hazmat.primitives.asymmetric import dsa, ec, ed448, ed25519, rsa
+from cryptography.hazmat.primitives.asymmetric import dsa, ec, ed448, ed25519, mldsa, rsa
 from cryptography.hazmat.primitives.asymmetric.x448 import X448PrivateKey
 from cryptography.hazmat.primitives.serialization import (
     Encoding,
@@ -133,10 +133,13 @@ def test_basic(usable_ca_name: str) -> None:
     elif cert_data["key_type"] == "Ed448":
         key = typing.cast(ed448.Ed448PrivateKey, ca_key)  # type: ignore[assignment]
         assert isinstance(key, ed448.Ed448PrivateKey)
+    elif cert_data["key_type"] == "ML-DSA-65":
+        key = typing.cast(mldsa.MLDSA65PrivateKey, ca_key)  # type: ignore[assignment]
+        assert isinstance(key, mldsa.MLDSA65PrivateKey)
     else:  # just to be sure we cover everything
         raise ValueError(f"CA with unknown key type encountered: {cert_data['key_type']}")
 
-    if cert_data["key_type"] not in ("EC", "Ed25519", "Ed448"):
+    if cert_data["key_type"] in ("RSA", "DSA"):
         assert key.key_size == cert_data["key_size"]
     assert ca.serial == cert_data["serial"]
 

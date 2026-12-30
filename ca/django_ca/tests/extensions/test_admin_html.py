@@ -137,6 +137,9 @@ class CertificateExtensionTestCase(TestCaseMixin, TestCase):
             ExtensionOID.BASIC_CONSTRAINTS: f"CA: True, path length: {CERT_DATA['ed448']['path_length']}",
             ExtensionOID.NAME_CONSTRAINTS: "Permitted: <ul><li>DNS:.com</li></ul>",
         },
+        "mldsa65": {
+            ExtensionOID.BASIC_CONSTRAINTS: f"CA: True, path length: {CERT_DATA['mldsa65']['path_length']}",
+        },
         "trustid_server_a52": {
             ExtensionOID.CERTIFICATE_POLICIES: """<ul>
   <li>Unknown OID (2.5.29.32.0):

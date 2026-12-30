@@ -26,7 +26,7 @@ from typing import TYPE_CHECKING, Any
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes
-from cryptography.hazmat.primitives.asymmetric import dsa, ec, ed448, ed25519, rsa
+from cryptography.hazmat.primitives.asymmetric import dsa, ec, ed448, ed25519, mldsa, rsa
 from cryptography.hazmat.primitives.asymmetric.types import CertificateIssuerPrivateKeyTypes
 from cryptography.hazmat.primitives.serialization import (
     BestAvailableEncryption,
@@ -103,6 +103,8 @@ def _create_key(path: Path, key_type: ParsableKeyType) -> CertificateIssuerPriva
         key = ed25519.Ed25519PrivateKey.generate()
     elif key_type == "Ed448":
         key = ed448.Ed448PrivateKey.generate()
+    elif key_type == "ML-DSA-65":
+        key = mldsa.MLDSA65PrivateKey.generate()
     else:
         raise ValueError(f"Unknown key type: {key_type}")
 
@@ -122,7 +124,7 @@ def _create_csr(
     key = _create_key(key_path, key_type)
     csr_builder = x509.CertificateSigningRequestBuilder().subject_name(subject)
 
-    if isinstance(key, ed448.Ed448PrivateKey | ed25519.Ed25519PrivateKey):
+    if isinstance(key, ed448.Ed448PrivateKey | ed25519.Ed25519PrivateKey | mldsa.MLDSA65PrivateKey):
         csr = csr_builder.sign(key, algorithm=None)
     else:
         csr = csr_builder.sign(key, algorithm=hashes.SHA256())

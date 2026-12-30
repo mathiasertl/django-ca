@@ -218,6 +218,62 @@ Digest:
   SHA3/512: {sha3_512}
 
 {pub[pem]}""",
+    "mldsa65": """* Name: {name}
+* Enabled: Yes
+* Subject:
+  * commonName (CN): {name}.example.com
+* Serial: {serial_colons}
+* Issuer:
+  * commonName (CN): {name}.example.com
+* Not valid before: {not_before_str}
+* Not valid after: {not_after_str}
+* Status: Valid
+
+Certificate Authority information:
+* Certificate authority is a root CA.
+* Certificate authority has no children.
+* Maximum levels of sub-CAs (path length): {path_length_text}
+
+Key storage options:
+* backend: default
+* path: {key_filename}
+
+ACMEv2 support:
+* Enabled: True
+* Requires contact: True
+
+Certificate extensions:
+* Authority Key Identifier{authority_key_identifier_critical}:
+{authority_key_identifier_text}
+* Basic Constraints{basic_constraints_critical}:
+{basic_constraints_text}
+* Key Usage{key_usage_critical}:
+{key_usage_text}
+* Subject Key Identifier{subject_key_identifier_critical}:
+{subject_key_identifier_text}
+
+Certificate extensions for signed certificates:
+* Authority Information Access:
+  CA Issuers:
+    * URI:{sign_authority_information_access[value][1][access_location][value]}
+  OCSP:
+    * URI:{sign_authority_information_access[value][0][access_location][value]}
+* CRL Distribution Points:
+  * DistributionPoint:
+    * Full Name:
+      * URI:{sign_crl_distribution_points[value][0][full_name][0][value]}
+
+Digest:
+  SHA-224: {sha224}
+  SHA-256: {sha256}
+  SHA-384: {sha384}
+  SHA-512: {sha512}
+  SHA3/224: {sha3_224}
+  SHA3/256: {sha3_256}
+  SHA3/384: {sha3_384}
+  SHA3/512: {sha3_512}
+
+{pub[pem]}""",
     "child": """* Name: {name}
 * Enabled: Yes
 * Subject:

@@ -162,7 +162,7 @@ def test_jwk(root_cert: Certificate, ec_cert: Certificate) -> None:
 
 
 def test_jwk_with_unsupported_algorithm(
-    dsa_cert: Certificate, ed448_cert: Certificate, ed25519_cert: Certificate
+    dsa_cert: Certificate, ed448_cert: Certificate, ed25519_cert: Certificate, mldsa65_cert: Certificate
 ) -> None:
     """Test the ValueError raised if called with an unsupported algorithm."""
     with pytest.raises(ValueError, match="Unsupported algorithm"):
@@ -171,6 +171,8 @@ def test_jwk_with_unsupported_algorithm(
         ed25519_cert.jwk  # noqa: B018
     with pytest.raises(ValueError, match="Unsupported algorithm"):
         dsa_cert.jwk  # noqa: B018
+    with pytest.raises(ValueError, match="Unsupported algorithm"):
+        mldsa65_cert.jwk  # noqa: B018
 
 
 def test_revocation_with_no_revocation_date(root_cert: Certificate) -> None:

@@ -30,6 +30,7 @@ EXPECTED = """{dsa[serial_colons]} - {dsa[name]}{dsa_state}
 {ec[serial_colons]} - {ec[name]}{ec_state}
 {ed25519[serial_colons]} - {ed25519[name]}{ed25519_state}
 {ed448[serial_colons]} - {ed448[name]}{ed448_state}
+{mldsa65[serial_colons]} - {mldsa65[name]}{mldsa65_state}
 {pwd[serial_colons]} - {pwd[name]}{pwd_state}
 {root[serial_colons]} - {root[name]}{root_state}
 {child[serial_colons]} - {child[name]}{child_state}
@@ -78,6 +79,7 @@ class ListCertsTestCase(TestCaseMixin, TestCase):
             f"{CERT_DATA['ec']['serial_colons']} - {CERT_DATA['ec']['name']}\n"
             f"{CERT_DATA['ed25519']['serial_colons']} - {CERT_DATA['ed25519']['name']}\n"
             f"{CERT_DATA['ed448']['serial_colons']} - {CERT_DATA['ed448']['name']}\n"
+            f"{CERT_DATA['mldsa65']['serial_colons']} - {CERT_DATA['mldsa65']['name']}\n"
             f"{CERT_DATA['pwd']['serial_colons']} - {CERT_DATA['pwd']['name']}\n"
             f"{CERT_DATA['root']['serial_colons']} - {CERT_DATA['root']['name']}\n"
             f"{CERT_DATA['child']['serial_colons']} - {CERT_DATA['child']['name']}\n"
@@ -132,6 +134,7 @@ class ListCertsTestCase(TestCaseMixin, TestCase):
             f"{CERT_DATA['ec']['serial_colons']} - {CERT_DATA['ec']['name']}\n"
             f"{CERT_DATA['ed25519']['serial_colons']} - {CERT_DATA['ed25519']['name']}\n"
             f"{CERT_DATA['ed448']['serial_colons']} - {CERT_DATA['ed448']['name']}\n"
+            f"{CERT_DATA['mldsa65']['serial_colons']} - {CERT_DATA['mldsa65']['name']}\n"
             f"{CERT_DATA['pwd']['serial_colons']} - {CERT_DATA['pwd']['name']}\n"
             f"{CERT_DATA['root']['serial_colons']} - {CERT_DATA['root']['name']}\n"
             f"└───{CERT_DATA['child']['serial_colons']} - {CERT_DATA['child']['name']}\n"
@@ -164,6 +167,7 @@ class ListCertsTestCase(TestCaseMixin, TestCase):
             f"{CERT_DATA['ec']['serial_colons']} - {CERT_DATA['ec']['name']}\n"
             f"{CERT_DATA['ed25519']['serial_colons']} - {CERT_DATA['ed25519']['name']}\n"
             f"{CERT_DATA['ed448']['serial_colons']} - {CERT_DATA['ed448']['name']}\n"
+            f"{CERT_DATA['mldsa65']['serial_colons']} - {CERT_DATA['mldsa65']['name']}\n"
             f"{CERT_DATA['pwd']['serial_colons']} - {CERT_DATA['pwd']['name']}\n"
             f"{CERT_DATA['root']['serial_colons']} - {CERT_DATA['root']['name']}\n"
             f"│───ch:il:d3 - child3\n"

@@ -5119,6 +5119,235 @@
             ],
             "type": "cert"
         },
+        "mldsa65": {
+            "algorithm": null,
+            "cat": "generated",
+            "csr_filename": false,
+            "csr_subject": [
+                {
+                    "oid": "2.5.4.3",
+                    "value": "csr.mldsa65.example.com"
+                }
+            ],
+            "extensions": [
+                {
+                    "critical": true,
+                    "type": "key_usage",
+                    "value": [
+                        "crl_sign",
+                        "key_cert_sign"
+                    ]
+                },
+                {
+                    "critical": true,
+                    "type": "basic_constraints",
+                    "value": {
+                        "ca": true,
+                        "path_length": 1
+                    }
+                },
+                {
+                    "critical": false,
+                    "type": "subject_key_identifier",
+                    "value": "VgBOcBG0x3tzTZZu+WHDPrIpzvY="
+                },
+                {
+                    "critical": false,
+                    "type": "authority_key_identifier",
+                    "value": {
+                        "authority_cert_issuer": null,
+                        "authority_cert_serial_number": null,
+                        "key_identifier": "VgBOcBG0x3tzTZZu+WHDPrIpzvY="
+                    }
+                }
+            ],
+            "key_filename": "mldsa65.key",
+            "key_type": "ML-DSA-65",
+            "max_path_length": 1,
+            "name": "mldsa65",
+            "path_length": 1,
+            "pub_filename": "mldsa65.pub",
+            "serial": "1C5EEFD509DE30DE5EF820E589A291CC89FEAAF2",
+            "sha256": "29:F1:AE:BA:B5:E8:7C:47:47:22:43:A6:B1:60:D6:53:EF:15:C7:62:26:DF:53:54:0D:1E:C4:2A:9B:D3:2E:62",
+            "sha512": "7A:23:B1:DD:F9:B9:3B:8B:73:10:0D:A7:46:D1:09:9A:6E:53:73:C0:C8:5B:76:73:40:85:30:D1:18:BB:66:82:B9:D2:B6:6A:40:61:67:5E:8C:B6:1D:6F:37:5E:FC:59:02:FD:63:B4:E4:C9:A3:15:EC:96:A7:50:A8:B7:B8:EC",
+            "sign_authority_information_access": {
+                "critical": false,
+                "type": "authority_information_access",
+                "value": [
+                    {
+                        "access_location": {
+                            "type": "URI",
+                            "value": "http://localhost:8000/django_ca/ocsp/1C5EEFD509DE30DE5EF820E589A291CC89FEAAF2/cert/"
+                        },
+                        "access_method": "1.3.6.1.5.5.7.48.1"
+                    },
+                    {
+                        "access_location": {
+                            "type": "URI",
+                            "value": "http://localhost:8000/django_ca/issuer/1C5EEFD509DE30DE5EF820E589A291CC89FEAAF2.der"
+                        },
+                        "access_method": "1.3.6.1.5.5.7.48.2"
+                    }
+                ]
+            },
+            "sign_crl_distribution_points": {
+                "critical": false,
+                "type": "crl_distribution_points",
+                "value": [
+                    {
+                        "crl_issuer": null,
+                        "full_name": [
+                            {
+                                "type": "URI",
+                                "value": "http://localhost:8000/django_ca/crl/1C5EEFD509DE30DE5EF820E589A291CC89FEAAF2/"
+                            }
+                        ],
+                        "reasons": null,
+                        "relative_name": null
+                    }
+                ]
+            },
+            "subject": [
+                {
+                    "oid": "2.5.4.3",
+                    "value": "mldsa65.example.com"
+                }
+            ],
+            "type": "ca"
+        },
+        "mldsa65-cert": {
+            "algorithm": null,
+            "ca": "mldsa65",
+            "cat": "generated",
+            "cn": "mldsa65-cert.example.com",
+            "csr_filename": "mldsa65-cert.csr",
+            "csr_subject": [
+                {
+                    "oid": "2.5.4.3",
+                    "value": "csr.mldsa65-cert.example.com"
+                }
+            ],
+            "extensions": [
+                {
+                    "critical": false,
+                    "type": "authority_key_identifier",
+                    "value": {
+                        "authority_cert_issuer": null,
+                        "authority_cert_serial_number": null,
+                        "key_identifier": "VgBOcBG0x3tzTZZu+WHDPrIpzvY="
+                    }
+                },
+                {
+                    "critical": true,
+                    "type": "basic_constraints",
+                    "value": {
+                        "ca": false,
+                        "path_length": null
+                    }
+                },
+                {
+                    "critical": false,
+                    "type": "subject_key_identifier",
+                    "value": "EnL4HdwwMivOq83CHgDcOV4IhDw="
+                },
+                {
+                    "critical": false,
+                    "type": "subject_alternative_name",
+                    "value": [
+                        {
+                            "type": "DNS",
+                            "value": "mldsa65-cert.example.com"
+                        }
+                    ]
+                },
+                {
+                    "critical": true,
+                    "type": "key_usage",
+                    "value": [
+                        "digital_signature"
+                    ]
+                },
+                {
+                    "critical": false,
+                    "type": "extended_key_usage",
+                    "value": [
+                        "1.3.6.1.5.5.7.3.2",
+                        "1.3.6.1.5.5.7.3.1"
+                    ]
+                },
+                {
+                    "critical": false,
+                    "type": "crl_distribution_points",
+                    "value": [
+                        {
+                            "crl_issuer": null,
+                            "full_name": [
+                                {
+                                    "type": "URI",
+                                    "value": "http://localhost:8000/django_ca/crl/1C5EEFD509DE30DE5EF820E589A291CC89FEAAF2/"
+                                }
+                            ],
+                            "reasons": null,
+                            "relative_name": null
+                        }
+                    ]
+                },
+                {
+                    "critical": false,
+                    "type": "authority_information_access",
+                    "value": [
+                        {
+                            "access_location": {
+                                "type": "URI",
+                                "value": "http://localhost:8000/django_ca/ocsp/1C5EEFD509DE30DE5EF820E589A291CC89FEAAF2/cert/"
+                            },
+                            "access_method": "1.3.6.1.5.5.7.48.1"
+                        },
+                        {
+                            "access_location": {
+                                "type": "URI",
+                                "value": "http://localhost:8000/django_ca/issuer/1C5EEFD509DE30DE5EF820E589A291CC89FEAAF2.der"
+                            },
+                            "access_method": "1.3.6.1.5.5.7.48.2"
+                        }
+                    ]
+                }
+            ],
+            "key_filename": "mldsa65-cert.key",
+            "key_type": "ML-DSA-65",
+            "name": "mldsa65-cert",
+            "pub_filename": "mldsa65-cert.pub",
+            "serial": "2C2D9D5A6412DA5B0DD72CB43582EBFFE6F5BE37",
+            "sha256": "FE:DF:6B:93:32:8D:86:C7:B6:BF:92:AA:58:37:CC:B5:73:6B:29:8A:96:54:A3:13:21:83:AA:4F:8B:5C:6C:66",
+            "sha512": "EB:67:07:FD:C6:D0:6C:6B:EC:0C:3A:4A:F1:F9:FA:DC:CE:88:32:81:AF:7B:4E:36:E3:C7:EF:85:9C:3F:6C:61:54:43:5E:AB:D6:84:3D:D9:32:A8:55:33:62:DB:96:2C:1A:E3:C4:2D:21:00:E4:47:01:05:69:FD:5E:1A:9D:6B",
+            "subject": [
+                {
+                    "oid": "2.5.4.6",
+                    "value": "AT"
+                },
+                {
+                    "oid": "2.5.4.8",
+                    "value": "Vienna"
+                },
+                {
+                    "oid": "2.5.4.7",
+                    "value": "Vienna"
+                },
+                {
+                    "oid": "2.5.4.10",
+                    "value": "Django CA"
+                },
+                {
+                    "oid": "2.5.4.11",
+                    "value": "Django CA Testsuite"
+                },
+                {
+                    "oid": "2.5.4.3",
+                    "value": "mldsa65-cert.example.com"
+                }
+            ],
+            "type": "cert"
+        },
         "no-extensions": {
             "algorithm": "sha256",
             "ca": "child",

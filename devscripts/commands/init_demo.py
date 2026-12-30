@@ -72,7 +72,7 @@ class Command(DevCommand):
         from django.urls import reverse  # noqa: PLC0415
 
         base_url = base_url.rstrip("/")
-        ca_names = ("root", "child", "dsa", "ec", "ed448", "ed25519")
+        ca_names = ("root", "child", "dsa", "ec", "ed448", "ed25519", "mldsa65")
         cas = [
             (ca, self.path(ca_storage, certs, ca), self.path(ca_storage, certs, f"{ca}-cert"))
             for ca in ca_names

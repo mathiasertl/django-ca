@@ -206,6 +206,13 @@ def recreate_fixtures(  # pylint: disable=too-many-locals  # noqa: PLR0915
                 ),
             },
         },
+        "mldsa65": {
+            "type": "ca",
+            "key_type": "ML-DSA-65",
+            "path_length": 1,
+            "max_path_length": 1,
+            "algorithm": None,
+        },
         "root-cert": {
             "ca": "root",
             "delta": timedelta(days=5),
@@ -294,6 +301,20 @@ def recreate_fixtures(  # pylint: disable=too-many-locals  # noqa: PLR0915
                     oid=ExtensionOID.SUBJECT_ALTERNATIVE_NAME,
                     critical=False,
                     value=x509.SubjectAlternativeName([x509.DNSName("ed448-cert.example.com")]),
+                ),
+            },
+        },
+        "mldsa65-cert": {
+            "ca": "mldsa65",
+            "delta": timedelta(days=5),
+            "csr": True,
+            "algorithm": None,
+            "key_type": "ML-DSA-65",
+            "extensions": {
+                "subject_alternative_name": x509.Extension(
+                    oid=ExtensionOID.SUBJECT_ALTERNATIVE_NAME,
+                    critical=False,
+                    value=x509.SubjectAlternativeName([x509.DNSName("mldsa65-cert.example.com")]),
                 ),
             },
         },

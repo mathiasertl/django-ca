@@ -27,7 +27,7 @@ from pydantic import BaseModel
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes
-from cryptography.hazmat.primitives.asymmetric import dsa, ec, ed448, ed25519, rsa
+from cryptography.hazmat.primitives.asymmetric import dsa, ec, ed448, ed25519, mldsa, rsa
 from cryptography.hazmat.primitives.asymmetric.padding import MGF1, PSS, PKCS1v15
 from cryptography.hazmat.primitives.asymmetric.types import CertificateIssuerPrivateKeyTypes
 from cryptography.hazmat.primitives.asymmetric.utils import Prehashed
@@ -108,6 +108,7 @@ def test_key_type(usable_cas: list[CertificateAuthority]) -> None:
     assert cas["ec"].key_type == "EC"
     assert cas["ed25519"].key_type == "Ed25519"
     assert cas["ed448"].key_type == "Ed448"
+    assert cas["mldsa65"].key_type == "ML-DSA-65"
 
 
 @pytest.mark.parametrize("key_type", ("ML-DSA-44", "ML-DSA-65", "ML-DSA-87"))
@@ -667,7 +668,7 @@ def test_sign_data_with_default_parameters(usable_ca: CertificateAuthority, data
         public_key.verify(signature, data, algorithm)
     elif isinstance(public_key, ec.EllipticCurvePublicKey):
         public_key.verify(signature, data, ec.ECDSA(hashes.SHA512()))
-    elif isinstance(public_key, ed448.Ed448PublicKey | ed25519.Ed25519PublicKey):
+    elif isinstance(public_key, ed448.Ed448PublicKey | ed25519.Ed25519PublicKey | mldsa.MLDSA65PublicKey):
         public_key.verify(signature, data)
     else:
         raise ValueError("Unknown key type encountered.")
