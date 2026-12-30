@@ -279,7 +279,7 @@ def mldsa_csr(request: pytest.FixtureRequest, hostname: str) -> x509.Certificate
 def mldsa_ca(request: pytest.FixtureRequest) -> CertificateAuthority:
     """Parametrized fixture for CAs with a (newly generated) ML-DSA key stored in the database."""
     request.getfixturevalue("db")
-    return CertificateAuthority.objects.init(
+    ca = CertificateAuthority.objects.init(
         "mldsa",
         key_backends["db"],
         DBCreatePrivateKeyOptions(key_type=request.param),
@@ -287,6 +287,11 @@ def mldsa_ca(request: pytest.FixtureRequest) -> CertificateAuthority:
         key_type=request.param,
         not_after=datetime.now(tz=UTC) + timedelta(days=365),
     )
+
+    # With frozen time, the CA would not be considered valid yet, as not_before must be in the past.
+    ca.not_before -= timedelta(hours=1)
+    ca.save()
+    return ca
 
 
 @pytest.fixture

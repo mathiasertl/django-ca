@@ -77,6 +77,25 @@ def test_change_watchers(admin_client: Client, root_cert: Certificate) -> None:
     assert list(root_cert.watchers.all()) == [watcher]
 
 
+@freeze_time(TIMESTAMPS["everything_valid"])
+def test_mldsa_certificate_and_ca(admin_client: Client, mldsa_cert: Certificate) -> None:
+    """Test viewing and revoking a certificate signed by an ML-DSA CA."""
+    response = admin_client.get(mldsa_cert.admin_change_url)
+    assert_cert_change_response(response, mldsa_cert)
+
+    response = admin_client.get(mldsa_cert.ca.admin_change_url)
+    assert response.status_code == 200
+    assertContains(response, "mldsa.example.com")
+
+    url = reverse(
+        "admin:django_ca_certificate_actions", kwargs={"pk": mldsa_cert.pk, "tool": "revoke_change"}
+    )
+    response = admin_client.post(url, data={"revoked_reason": ReasonFlags.key_compromise.name})
+    assertRedirects(response, mldsa_cert.admin_change_url)
+    mldsa_cert.refresh_from_db()
+    assert mldsa_cert.revoked is True
+
+
 def test_change_view_with_revoked_certificate(admin_client: Client, child_cert: Certificate) -> None:
     """View a revoked certificate (fieldset should be collapsed)."""
     child_cert.revoke()

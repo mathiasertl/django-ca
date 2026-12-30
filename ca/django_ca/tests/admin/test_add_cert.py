@@ -60,6 +60,7 @@ from django_ca.tests.base.assertions import (
     assert_create_cert_signals,
     assert_extensions,
     assert_post_issue_cert,
+    assert_signature,
 )
 from django_ca.tests.base.constants import CERT_DATA, TIMESTAMPS
 from django_ca.tests.base.testcases import SeleniumTestCase
@@ -493,6 +494,37 @@ class TestSubmitAddView:
         assertRedirects(response, Certificate.admin_changelist_url)
         resigned = Certificate.objects.exclude(pk=cert.pk).get(cn=hostname)
         assert resigned.pub.loaded.public_key() == mldsa_csr.public_key()
+
+    def test_add_with_mldsa_ca(self, admin_client: Client, mldsa_ca: CertificateAuthority) -> None:
+        """Test adding a certificate signed by an ML-DSA CA."""
+        hostname = "cert.example.com"  # generated hostname is not valid for parametrized tests
+
+        # form_data() uses these extensions
+        mldsa_ca.sign_crl_distribution_points = crl_distribution_points(
+            distribution_point([uri("https://example.com")])
+        )
+        mldsa_ca.sign_authority_information_access = authority_information_access(
+            ca_issuers=[uri("https://example.com")], ocsp=[uri("https://example.com")]
+        )
+        mldsa_ca.save()
+
+        with assert_create_cert_signals(False, False):
+            response = admin_client.post(
+                Certificate.admin_add_url, data=form_data(CSR, mldsa_ca, hostname, "SHA-256")
+            )
+        key_type = mldsa_ca.key_type
+        assert response.context["adminform"].form.errors == {
+            "algorithm": [f"{key_type}-based certificate authorities do not use a signature hash algorithm."]
+        }
+
+        with assert_create_cert_signals():
+            response = admin_client.post(
+                Certificate.admin_add_url, data=form_data(CSR, mldsa_ca, hostname, "")
+            )
+        assertRedirects(response, Certificate.admin_changelist_url)
+        cert = Certificate.objects.get(cn=hostname)
+        assert cert.algorithm is None
+        assert_signature([mldsa_ca], cert)
 
     def test_add_with_password(
         self,

@@ -315,7 +315,7 @@ class CertificateAuthorityManager(
             Hash algorithm used when signing the certificate, defaults to
             :ref:`settings-ca-default-signature-hash-algorithm` for RSA/EC keys, and
             :ref:`settings-ca-default-dsa-signature-hash-algorithm` for DSA keys. Passing an algorithm for
-            Ed448/Ed25519 keys is an error.
+            Ed448/Ed25519/ML-DSA keys is an error.
         parent : :py:class:`~django_ca.models.CertificateAuthority`, optional
             Parent certificate authority for the new CA. Passing this value makes the CA an intermediate
             authority. Let unset if this CA will be used for OpenSSH.
@@ -328,8 +328,9 @@ class CertificateAuthorityManager(
         path_length : int, optional
             Value of the path length attribute for the Basic Constraints extension.
         key_type: str, optional
-            The type of private key to generate, must be one of ``"RSA"``, ``"DSA"``, ``"EC"``, or
-            ``"Ed25519"`` , with ``"RSA"`` being the default.
+            The type of private key to generate, must be one of ``"RSA"``, ``"DSA"``, ``"EC"``,
+            ``"Ed25519"``, ``"Ed448"``, ``"ML-DSA-44"``, ``"ML-DSA-65"`` or ``"ML-DSA-87"``, with ``"RSA"``
+            being the default.
         extensions : list of :py:class:`cg:cryptography.x509.Extension`
             An optional list of additional extensions to add to the certificate.
         caa : str, optional

@@ -339,7 +339,7 @@ class OCSPView(View):
         builder = builder.certificates([responder_cert])
 
         # The hash algorithm may be different from the signature hash algorithm of the responder certificate,
-        # but must be None for Ed448/Ed25519 certificates. Since delegate certificates are ephemeral anyway,
+        # but must be None for Ed448/Ed25519/ML-DSA keys. Since delegate certificates are ephemeral anyway,
         # configuring the hash algorithm is not supported, instead the user is expected to generate new keys
         # with a different private key type or hash algorithm if desired.
         return builder.sign(responder_key, responder_cert.signature_hash_algorithm)

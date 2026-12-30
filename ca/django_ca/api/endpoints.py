@@ -20,6 +20,7 @@ from ninja import NinjaAPI, Query
 from ninja.errors import HttpError
 
 from cryptography import x509
+from cryptography.exceptions import UnsupportedAlgorithm
 
 from django.core.exceptions import ValidationError
 from django.core.handlers.wsgi import WSGIRequest
@@ -40,6 +41,7 @@ from django_ca.api.utils import get_certificate_authority
 from django_ca.celery import run_task
 from django_ca.celery.messages import ApiSignCertificateTaskArgs
 from django_ca.constants import ExtensionOID
+from django_ca.extensions.utils import validate_key_usage
 from django_ca.models import Certificate, CertificateAuthority, CertificateOrder
 from django_ca.profiles import Profile, profiles
 from django_ca.pydantic.certificate import DjangoCertificateAuthorityModel, DjangoCertificateModel
@@ -166,9 +168,15 @@ def sign_certificate(request: WSGIRequest, serial: str, data: SignCertificateMes
     """
     # Validate the CSR before creating anything.
     try:
-        x509.load_pem_x509_csr(data.csr)
+        csr = x509.load_pem_x509_csr(data.csr)
     except ValueError as ex:
         raise HttpError(HTTPStatus.BAD_REQUEST, "Unable to parse CSR.") from ex
+
+    # Validate key usage here as well, as errors in the task only show a generic error message to the user.
+    try:
+        validate_key_usage(csr.public_key(), [ext.cryptography for ext in data.extensions or []])
+    except (ValueError, UnsupportedAlgorithm) as ex:
+        raise HttpError(HTTPStatus.BAD_REQUEST, str(ex)) from ex
 
     ca = get_certificate_authority(serial)
 

@@ -349,7 +349,7 @@ class SettingsModel(BaseModel):
     )
     CA_MIN_KEY_SIZE: Annotated[PowerOfTwoInt, Ge(1024)] = Field(
         default=2048,
-        description="The minimum key size for new CAs (not used for CAs based on EC, Ed448 or Ed25519).",
+        description="The minimum key size for new CAs (only used for CAs based on RSA or DSA).",
     )
     CA_NOTIFICATION_DAYS: tuple[
         Annotated[timedelta, Ge(timedelta(days=1)), Le(timedelta(days=355)), DayValidator], ...
