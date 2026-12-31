@@ -1388,10 +1388,12 @@ class AcmeKeyChangeView(AcmeBaseView):
             return AcmeResponseMalformed(detail="'account' in inner JWS does not match requesting account.")
 
         # oldKey: The JWK representation of the old key.
+        # RFC 8555, section 7.3.5: This is the account key, which is always a public key. from_public_json()
+        # rejects private keys before loading them, as doing so is expensive for large keys.
         try:
-            old_jwk: jose.jwk.JWK = jose.jwk.JWK.json_loads(json.dumps(old_key_data))
+            old_jwk: jose.jwk.JWK = jose.jwk.JWK.from_public_json(old_key_data)
             assert isinstance(old_jwk, jose.jwk.JWK)
-        except Exception:  # pragma: no cover  # noqa: BLE001
+        except Exception:  # noqa: BLE001
             return AcmeResponseMalformed(detail="Could not parse 'oldKey' from inner JWS.")
 
         # 8. Check that the "oldKey" field of the keyChange object is the same as the account key for the

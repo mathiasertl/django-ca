@@ -332,6 +332,27 @@ def test_inner_jws_wrong_old_key(
     assert_malformed(resp, root, "'oldKey' does not match current account key.")
 
 
+def test_private_key_in_old_key(
+    client: Client, url: str, root: CertificateAuthority, account: AcmeAccount, kid: str, account_slug: str
+) -> None:
+    """Malformed when 'oldKey' is a private key, even if it is the current account key."""
+    account_url = absolute_acme_uri(":acme-account", serial=root.serial, slug=account_slug)
+    old_pem, old_thumbprint = account.pem, account.thumbprint
+    private_jwk = _make_new_jwk(CERT_DATA["root-cert"]["key"]["parsed"]).to_json()
+    assert "d" in private_jwk
+
+    def payload_cb(payload: dict[str, Any]) -> dict[str, Any]:
+        payload["oldKey"] = private_jwk
+        return payload
+
+    resp = key_change_request(client, url, root, kid, account_url, payload_cb=payload_cb)
+    assert_malformed(resp, root, "Could not parse 'oldKey' from inner JWS.")
+
+    account.refresh_from_db()
+    assert account.pem == old_pem
+    assert account.thumbprint == old_thumbprint
+
+
 @pytest.mark.usefixtures("account")
 def test_inner_payload_missing_account(
     client: Client, url: str, root: CertificateAuthority, kid: str, account_slug: str

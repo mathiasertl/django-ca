@@ -40,6 +40,8 @@ ACMEv2
   Previously, such requests could be used to exhaust CPU resources without authentication. See the `josepy
   advisory <https://github.com/certbot/josepy/security/advisories/GHSA-9vrr-mv4r-2xhg>`_ for details (fixes
   `#336 <https://github.com/mathiasertl/django-ca/issues/336>`_).
+* **Security:** A private key in the ``oldKey`` field of a request to change an account key is now also rejected
+  before the key is processed (fixes `#336 <https://github.com/mathiasertl/django-ca/issues/336>`_).
 
 *************
 OCSP and CRLs
