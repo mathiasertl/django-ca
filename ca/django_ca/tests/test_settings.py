@@ -668,6 +668,12 @@ def test_ca_default_profile_not_defined(settings: Settings) -> None:
         settings.CA_DEFAULT_PROFILE = "foo"
 
 
+def test_ca_default_elliptic_curve_default() -> None:
+    """Test the default for ``CA_DEFAULT_ELLIPTIC_CURVE``."""
+    assert model_settings.CA_DEFAULT_ELLIPTIC_CURVE == "secp384r1"
+    assert isinstance(model_settings.get_default_elliptic_curve(), ec.SECP384R1)
+
+
 def test_ca_default_elliptic_curve(settings: Settings) -> None:
     """Test ``CA_DEFAULT_ELLIPTIC_CURVE``."""
     settings.CA_DEFAULT_ELLIPTIC_CURVE = ec.SECP256R1()

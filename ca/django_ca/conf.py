@@ -281,7 +281,7 @@ class SettingsModel(BaseModel):
         default="SHA-256", description="The default signature hash algorithm for new DSA based CAs."
     )
     CA_DEFAULT_ELLIPTIC_CURVE: AnnotatedEllipticCurveName = Field(
-        default="secp256r1", description="The default elliptic curve for EC based CAs."
+        default="secp384r1", description="The default elliptic curve for EC based CAs."
     )
     CA_DEFAULT_EXPIRES: Annotated[timedelta, Ge(timedelta(days=1)), DayValidator] = Field(
         default=timedelta(days=100),

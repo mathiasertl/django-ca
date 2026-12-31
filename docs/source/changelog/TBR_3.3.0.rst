@@ -27,6 +27,11 @@ Settings
 
   Certificates that are already issued are not affected.
 
+* The default for :ref:`settings-ca-default-elliptic-curve` is now ``secp384r1`` (P-384) instead of
+  ``secp256r1`` (P-256), as the use of smaller curves is increasingly discouraged (fixes `#337
+  <https://github.com/mathiasertl/django-ca/issues/337>`_). Existing certificate authorities are not affected.
+  Set it to ``secp256r1`` to restore the old behavior.
+
 ******
 ACMEv2
 ******

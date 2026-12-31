@@ -148,6 +148,10 @@ CA_DEFAULT_ELLIPTIC_CURVE
 
         This setting used to be called ``CA_DEFAULT_ECC_CURVE``.
 
+    .. versionchanged:: 3.3.0
+
+        The default was changed from ``secp256r1`` to ``secp384r1``.
+
 .. _settings-ca-default-expires:
 
 CA_DEFAULT_EXPIRES

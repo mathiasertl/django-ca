@@ -274,7 +274,7 @@ def test_arguments(ca_name: str, key_backend: StoragesBackend) -> None:
     # test the private key
     key = key_backend.get_key(ca, use_options)
     assert isinstance(key, ec.EllipticCurvePrivateKey)
-    assert key.key_size == 256
+    assert isinstance(key.curve, ec.SECP384R1)
 
     assert isinstance(ca.pub.loaded.signature_hash_algorithm, hashes.SHA256)
     assert isinstance(ca.pub.loaded.public_key(), ec.EllipticCurvePublicKey)

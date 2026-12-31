@@ -187,7 +187,7 @@ There are some more parameters to configure how the CA will be signed::
    >>> from cryptography.hazmat.primitives.asymmetric import ec
    >>> from cryptography.hazmat.primitives import hashes
    >>> key_backend_options = StoragesCreatePrivateKeyOptions(
-   ...     key_type="EC", elliptic_curve=ec.SECP256R1(), password=b"secret", path="ca"
+   ...     key_type="EC", elliptic_curve=ec.SECP384R1(), password=b"secret", path="ca"
    ... )
    >>> CertificateAuthority.objects.init(
    ...     name="props",
