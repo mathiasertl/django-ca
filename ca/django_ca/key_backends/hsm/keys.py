@@ -19,7 +19,7 @@ from types import MappingProxyType
 from typing import ClassVar, NoReturn, Self, cast
 
 import pkcs11
-from pkcs11 import MGF, Mechanism, Session
+from pkcs11 import MGF, Mechanism, MLDSAParameterSet, Session
 from pkcs11.constants import Attribute
 from pkcs11.util.ec import encode_ec_public_key, encode_ecdsa_signature
 from pkcs11.util.rsa import encode_rsa_public_key
@@ -27,7 +27,7 @@ from pkcs11.util.rsa import encode_rsa_public_key
 from asn1crypto.core import OctetString
 from asn1crypto.keys import PublicKeyInfo
 from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import ec, ed448, ed25519, rsa, utils as asym_utils
+from cryptography.hazmat.primitives.asymmetric import ec, ed448, ed25519, mldsa, rsa, utils as asym_utils
 from cryptography.hazmat.primitives.asymmetric.padding import (
     PSS,
     AsymmetricPadding,
@@ -37,8 +37,10 @@ from cryptography.hazmat.primitives.asymmetric.padding import (
 from cryptography.hazmat.primitives.asymmetric.rsa import RSAPublicKey
 from cryptography.hazmat.primitives.asymmetric.utils import NoDigestInfo, Prehashed
 from cryptography.hazmat.primitives.serialization import load_der_public_key
+from cryptography.utils import Buffer
 
 from django_ca.key_backends.hsm.typehints import SupportedKeyType
+from django_ca.typehints import MLDSAKeyType
 
 
 class PKCS11PrivateKeyMixin:
@@ -326,15 +328,78 @@ class PKCS11Ed448PrivateKey(  # type: ignore[misc]  # mypy complains about sign(
     public_key_algorithm = "ed448"
 
 
+class PKCS11MLDSAPrivateKeyMixin[
+    MLDSAPublicKeyTypeVar: (mldsa.MLDSA44PublicKey, mldsa.MLDSA65PublicKey, mldsa.MLDSA87PublicKey)
+](PKCS11PrivateKeyMixin):
+    """Specialized mixin for ML-DSA keys (which only differ in the parameter set)."""
+
+    key_type = pkcs11.KeyType.ML_DSA
+    public_key_class: type[MLDSAPublicKeyTypeVar]
+
+    def private_bytes_raw(self) -> bytes:
+        raise NotImplementedError(
+            "Private bytes cannot be retrieved for keys stored in a hardware security module (HSM)."
+        )
+
+    def public_key(self) -> MLDSAPublicKeyTypeVar:
+        return self.public_key_class.from_public_bytes(self.pkcs11_public_key[Attribute.VALUE])
+
+    def sign(self, data: Buffer, context: Buffer | None = None) -> bytes:
+        # RFC 9881 requires an empty context for X.509, which is also what the mechanism uses by default.
+        if context:
+            raise NotImplementedError("Signing with a context is not supported for ML-DSA keys in an HSM.")
+        key = cast(pkcs11.SignMixin, self.pkcs11_private_key)
+        return key.sign(bytes(data), mechanism=Mechanism.ML_DSA)
+
+    def sign_mu(self, mu: Buffer) -> bytes:
+        raise NotImplementedError("Signing a precomputed mu is not supported for ML-DSA keys in an HSM.")
+
+
+# pylint: disable-next=abstract-method  # private key functions are deliberately not implemented in base.
+class PKCS11MLDSA44PrivateKey(PKCS11MLDSAPrivateKeyMixin[mldsa.MLDSA44PublicKey], mldsa.MLDSA44PrivateKey):
+    """Private key implementation for ML-DSA-44 keys stored in an HSM."""
+
+    public_key_class = mldsa.MLDSA44PublicKey
+
+
+# pylint: disable-next=abstract-method  # private key functions are deliberately not implemented in base.
+class PKCS11MLDSA65PrivateKey(PKCS11MLDSAPrivateKeyMixin[mldsa.MLDSA65PublicKey], mldsa.MLDSA65PrivateKey):
+    """Private key implementation for ML-DSA-65 keys stored in an HSM."""
+
+    public_key_class = mldsa.MLDSA65PublicKey
+
+
+# pylint: disable-next=abstract-method  # private key functions are deliberately not implemented in base.
+class PKCS11MLDSA87PrivateKey(PKCS11MLDSAPrivateKeyMixin[mldsa.MLDSA87PublicKey], mldsa.MLDSA87PrivateKey):
+    """Private key implementation for ML-DSA-87 keys stored in an HSM."""
+
+    public_key_class = mldsa.MLDSA87PublicKey
+
+
+PKCS11MLDSAPrivateKeyTypes = PKCS11MLDSA44PrivateKey | PKCS11MLDSA65PrivateKey | PKCS11MLDSA87PrivateKey
 PKCS11PrivateKeyTypes = (
-    PKCS11RSAPrivateKey | PKCS11Ed25519PrivateKey | PKCS11Ed448PrivateKey | PKCS11EllipticCurvePrivateKey
+    PKCS11RSAPrivateKey
+    | PKCS11Ed25519PrivateKey
+    | PKCS11Ed448PrivateKey
+    | PKCS11EllipticCurvePrivateKey
+    | PKCS11MLDSAPrivateKeyTypes
 )
 
+MLDSA_PARAMETER_SETS: MappingProxyType[MLDSAKeyType, MLDSAParameterSet] = MappingProxyType(
+    {
+        "ML-DSA-44": MLDSAParameterSet.ML_DSA_44,
+        "ML-DSA-65": MLDSAParameterSet.ML_DSA_65,
+        "ML-DSA-87": MLDSAParameterSet.ML_DSA_87,
+    }
+)
 PRIVATE_KEY_CLASSES: MappingProxyType[SupportedKeyType, type[PKCS11PrivateKeyTypes]] = MappingProxyType(
     {
         "RSA": PKCS11RSAPrivateKey,
         "EC": PKCS11EllipticCurvePrivateKey,
         "Ed25519": PKCS11Ed25519PrivateKey,
         "Ed448": PKCS11Ed448PrivateKey,
+        "ML-DSA-44": PKCS11MLDSA44PrivateKey,
+        "ML-DSA-65": PKCS11MLDSA65PrivateKey,
+        "ML-DSA-87": PKCS11MLDSA87PrivateKey,
     }
 )

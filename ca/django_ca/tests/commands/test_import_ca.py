@@ -342,7 +342,7 @@ def test_hsm_store_key_with_dsa_keys() -> None:
         import_ca("dsa", key_path, pem_path, key_backend=key_backends["hsm"], hsm_key_label="dsa")
 
 
-@pytest.mark.parametrize(("name", "key_type"), (("dsa", "DSA"), ("mldsa65", "ML-DSA-65")))
+@pytest.mark.parametrize(("name", "key_type"), (("dsa", "DSA"),))
 def test_key_type_not_supported_by_ocsp_key_backend(tmpcadir: Path, name: str, key_type: str) -> None:
     """Test importing a CA with a key type that is not supported by the selected OCSP key backend."""
     key_path = CERT_DATA[name]["key_path"]

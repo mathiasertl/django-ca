@@ -23,7 +23,11 @@ from pkcs11.util.ec import encode_named_curve_parameters
 
 from asn1crypto.algos import SignedDigestAlgorithmId
 
-from django_ca.key_backends.hsm.keys import PRIVATE_KEY_CLASSES, PKCS11PrivateKeyTypes
+from django_ca.key_backends.hsm.keys import (
+    MLDSA_PARAMETER_SETS,
+    PRIVATE_KEY_CLASSES,
+    PKCS11PrivateKeyTypes,
+)
 from django_ca.key_backends.hsm.session import SessionPool
 from django_ca.key_backends.hsm.typehints import SupportedKeyType
 from django_ca.typehints import EllipticCurveName, ParsableKeyType
@@ -74,6 +78,9 @@ class HSMKeyBackendMixin:
             raise pkcs11.PinIncorrect("Pin incorrect.") from ex  # user supplied incorrect pin
         except pkcs11.NoSuchToken as ex:
             raise pkcs11.NoSuchToken(f"{self.token}: Token not found.") from ex
+        except pkcs11.MechanismInvalid as ex:
+            # E.g. trying to generate an ML-DSA key, which many HSMs do not support yet.
+            raise pkcs11.MechanismInvalid("The HSM does not support this key type or algorithm.") from ex
         except pkcs11.SessionReadOnly as ex:
             # E.g. trying to generate a key with a read-only session. Should not happen.
             raise pkcs11.SessionReadOnly("Attempting to write to a read-only session.") from ex
@@ -138,6 +145,15 @@ class HSMKeyBackendMixin:
 
             pkcs11_public_key, pkcs11_private_key = parameters.generate_keypair(
                 store=True, id=key_id.encode(), label=key_label
+            )
+        elif key_type in ("ML-DSA-44", "ML-DSA-65", "ML-DSA-87"):
+            pkcs11_public_key, pkcs11_private_key = session.generate_keypair(
+                KeyType.ML_DSA,
+                public_template={pkcs11.Attribute.PARAMETER_SET: MLDSA_PARAMETER_SETS[key_type]},
+                private_template={pkcs11.Attribute.EXTRACTABLE: False},  # the default depends on the token
+                store=True,
+                id=key_id.encode(),
+                label=key_label,
             )
         else:
             raise ValueError(f"{key_type}: unknown key type")

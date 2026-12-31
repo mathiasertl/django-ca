@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import coverage
+from pkcs11 import Mechanism
 
 from cryptography import x509
 from cryptography.x509.oid import AuthorityInformationAccessOID, ExtensionOID
@@ -36,6 +37,7 @@ from django_ca import constants
 from django_ca.constants import DEFAULT_KEY_BACKEND_KEY
 from django_ca.key_backends.hsm import HSMBackend
 from django_ca.key_backends.hsm.models import HSMCreatePrivateKeyOptions
+from django_ca.key_backends.hsm.session import SessionPool
 from django_ca.key_backends.hsm.typehints import SupportedKeyType
 from django_ca.models import Certificate, CertificateAuthority
 from django_ca.tests.base.constants import (
@@ -49,6 +51,7 @@ from django_ca.tests.base.constants import (
     PYTHON_VERSIONS,
 )
 from django_ca.tests.base.utils import crl_distribution_points, distribution_point, uri
+from django_ca.typehints import ParsableKeyType
 from django_ca.utils import int_to_hex
 
 
@@ -333,6 +336,16 @@ def load_ca(
     return ca
 
 
+def require_hsm_key_type(key_type: ParsableKeyType) -> None:  # pragma: hsm
+    """Skip the test if the HSM does not support this key type (requires the `softhsm_token` fixture)."""
+    if key_type in constants.MLDSA_PRIVATE_KEY_TYPE_MAPPING:
+        pool = SessionPool(settings.PKCS11_PATH, settings.PKCS11_TOKEN_LABEL, None, settings.PKCS11_USER_PIN)
+        with pool as session:
+            mechanisms = session.token.slot.get_mechanisms()
+        if Mechanism.ML_DSA not in mechanisms:  # pragma: no cover  # SoftHSM<=2.7.0
+            pytest.skip(f"{key_type}: Algorithm not supported by this version of SoftHSM.")
+
+
 def generate_hsm_ca_fixture(
     key_type: SupportedKeyType,
 ) -> typing.Callable[[None, HSMBackend, x509.Name], Certificate]:
@@ -344,6 +357,8 @@ def generate_hsm_ca_fixture(
         hsm_backend: HSMBackend,
         subject: x509.Name,
     ) -> CertificateAuthority:  # pragma: hsm
+        require_hsm_key_type(key_type)
+
         name = f"hsm_{key_type}_ca".lower()
         key_backend_options = HSMCreatePrivateKeyOptions(
             user_pin=hsm_backend.user_pin, key_label=name, key_type=key_type, elliptic_curve=None

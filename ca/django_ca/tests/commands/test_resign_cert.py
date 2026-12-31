@@ -26,7 +26,7 @@ import pytest
 from _pytest.fixtures import SubRequest
 from pytest_django.fixtures import Settings
 
-from django_ca.constants import ExtensionOID
+from django_ca.constants import MLDSA_PRIVATE_KEY_TYPE_MAPPING, ExtensionOID
 from django_ca.models import Certificate, CertificateAuthority, Watcher
 from django_ca.tests.base.assertions import assert_command_error, assert_create_cert_signals
 from django_ca.tests.base.constants import TIMESTAMPS
@@ -229,6 +229,8 @@ def test_hsm_backend(request: "SubRequest", usable_hsm_ca: CertificateAuthority)
     """Test signing a certificate with a CA that is in an HSM."""
     if usable_hsm_ca.key_type == "RSA":
         cert = request.getfixturevalue("root_cert")
+    elif usable_hsm_ca.key_type in MLDSA_PRIVATE_KEY_TYPE_MAPPING:
+        cert = request.getfixturevalue("mldsa65_cert")
     else:
         cert = request.getfixturevalue(f"{usable_hsm_ca.key_type.lower()}_cert")
     cert.ca = usable_hsm_ca

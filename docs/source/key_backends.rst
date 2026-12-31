@@ -91,7 +91,11 @@ When using django-ca :doc:`as a Django app </quickstart/as_app>` or if you :doc:
 
    user@host:~$ pip install django-ca[hsm]
 
-This backend supports RSA, EC, Ed25519 and Ed448 keys. DSA and ML-DSA keys are not supported.
+This backend supports RSA, EC, Ed25519, Ed448 and ML-DSA keys. DSA keys are not supported.
+
+ML-DSA keys require an HSM that supports the ML-DSA mechanisms from PKCS 11 version 3.2. SoftHSM 2.7.0 does
+not support them. To try them with SoftHSM, you have to build the development version with
+``-DENABLE_MLDSA=ON``.
 
 This backend has several mandatory options:
 
@@ -248,10 +252,10 @@ backend:
    .. literalinclude:: /include/config/settings_hsm_ocsp_key_backend.yaml
       :language: YAML
 
-This backend does not support DSA and ML-DSA keys. OCSP responder certificates use the same key type as the
-certificate authority, so you have to use a different OCSP key backend for certificate authorities with such a
-key. The ``manage.py`` commands named above show an error if you select a backend that does not support
-the key.
+This backend does not support DSA keys, and supports ML-DSA keys only if your HSM does. OCSP responder
+certificates use the same key type as the certificate authority, so you have to use a different OCSP key
+backend for certificate authorities with an unsupported key. The ``manage.py`` commands named above show an
+error if you select this backend for a DSA key, but they do not check if your HSM supports ML-DSA.
 
 .. _key_backends_ocsp_db_backend:
 

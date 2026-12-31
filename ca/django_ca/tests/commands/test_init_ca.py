@@ -61,6 +61,7 @@ from django_ca.tests.base.assertions import (
     assert_signature,
     assert_system_exit,
 )
+from django_ca.tests.base.conftest_helpers import require_hsm_key_type
 from django_ca.tests.base.constants import CERT_DATA, TIMESTAMPS
 from django_ca.tests.base.utils import (
     DummyBackend,
@@ -1143,13 +1144,20 @@ def test_non_default_key_backend_with_ec_key(
 
 
 @pytest.mark.django_db
-@pytest.mark.usefixtures("tmpcadir", "softhsm_token", "mock_tasks")
+@pytest.mark.usefixtures("tmpcadir", "softhsm_token")
 @pytest.mark.parametrize("key_type", HSMBackend.supported_key_types)
 @pytest.mark.hsm
 def test_hsm_backend(
-    ca_name: str, rfc4514_subject: str, key_type: ParsableKeyType, subject: x509.Name
+    request: pytest.FixtureRequest,
+    ca_name: str,
+    rfc4514_subject: str,
+    key_type: ParsableKeyType,
+    subject: x509.Name,
 ) -> None:
     """Basic test for creating a key in the HSM."""
+    require_hsm_key_type(key_type)
+    request.getfixturevalue("mock_tasks")  # asserts that tasks are called, so not if the test is skipped
+
     ca = init_ca_e2e(
         ca_name,
         rfc4514_subject,
@@ -1766,16 +1774,8 @@ def test_mldsa_with_algorithm(ca_name: str) -> None:
         init_ca(ca_name, key_type="ML-DSA-65", algorithm=hashes.SHA256())
 
 
-@pytest.mark.usefixtures("softhsm_token")
-@pytest.mark.hsm
-def test_mldsa_not_supported_by_hsm_backend(ca_name: str) -> None:
-    """Test that the HSM backend does not support ML-DSA keys."""
-    with assert_command_error(r"^ML-DSA-65: Key type not supported by hsm key backend\.$"):
-        init_ca(ca_name, key_backend=key_backends["hsm"], key_type="ML-DSA-65")
-
-
 @pytest.mark.django_db
-@pytest.mark.parametrize("key_type", ("DSA", "ML-DSA-44", "ML-DSA-65", "ML-DSA-87"))
+@pytest.mark.parametrize("key_type", ("DSA",))
 def test_key_type_not_supported_by_ocsp_key_backend(tmpcadir: Path, ca_name: str, key_type: str) -> None:
     """Test creating a CA with a key type that is not supported by the selected OCSP key backend."""
     msg = rf"^{key_type}: Key type not supported by hsm OCSP key backend\.$"

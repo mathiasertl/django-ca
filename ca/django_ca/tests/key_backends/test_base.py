@@ -146,7 +146,7 @@ def test_sign_data_not_implemented(settings: Settings, root: CertificateAuthorit
     (
         ("default", PARSABLE_KEY_TYPES),
         ("db", PARSABLE_KEY_TYPES),
-        ("hsm", ("RSA", "EC", "Ed25519", "Ed448")),
+        ("hsm", ("RSA", "EC", "Ed25519", "Ed448", "ML-DSA-44", "ML-DSA-65", "ML-DSA-87")),
     ),
 )
 def test_ocsp_key_backends_supported_key_types(alias: str, expected: tuple[str, ...]) -> None:

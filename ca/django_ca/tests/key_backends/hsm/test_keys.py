@@ -31,9 +31,14 @@ import pytest
 from django_ca.key_backends import key_backends
 from django_ca.key_backends.hsm import HSMBackend
 from django_ca.key_backends.hsm.keys import (
+    PRIVATE_KEY_CLASSES,
     PKCS11Ed448PrivateKey,
     PKCS11Ed25519PrivateKey,
     PKCS11EllipticCurvePrivateKey,
+    PKCS11MLDSA44PrivateKey,
+    PKCS11MLDSA65PrivateKey,
+    PKCS11MLDSA87PrivateKey,
+    PKCS11MLDSAPrivateKeyTypes,
     PKCS11PrivateKeyTypes,
     PKCS11RSAPrivateKey,
 )
@@ -77,10 +82,7 @@ def test_public_key_caching() -> None:
         )
 
 
-@pytest.mark.parametrize(
-    "key_class",
-    (PKCS11RSAPrivateKey, PKCS11EllipticCurvePrivateKey, PKCS11Ed25519PrivateKey, PKCS11Ed448PrivateKey),
-)
+@pytest.mark.parametrize("key_class", PRIVATE_KEY_CLASSES.values())
 def test_not_implemented_error(key_class: type[PKCS11PrivateKeyTypes]) -> None:
     """Test methods that are not implemented."""
     key: PKCS11PrivateKeyTypes = key_class(None, "key_id", "key_label")  # type: ignore[arg-type]  # no session needed
@@ -100,6 +102,32 @@ def test_not_implemented_error(key_class: type[PKCS11PrivateKeyTypes]) -> None:
         match=r"^Decryption is not implemented for keys stored in a hardware security module \(HSM\)\.$",
     ):
         key.decrypt(b"foo", PKCS1v15())
+
+
+@pytest.mark.parametrize(
+    "key_class", (PKCS11MLDSA44PrivateKey, PKCS11MLDSA65PrivateKey, PKCS11MLDSA87PrivateKey)
+)
+def test_mldsa_key_not_implemented_error(key_class: type[PKCS11MLDSAPrivateKeyTypes]) -> None:
+    """Test methods that are not implemented for ML-DSA keys."""
+    key = key_class(None, "key_id", "key_label")  # type: ignore[arg-type]  # no session needed
+
+    with pytest.raises(
+        NotImplementedError,
+        match=r"^Private bytes cannot be retrieved for keys stored in a hardware security module \(HSM\)\.$",
+    ):
+        key.private_bytes_raw()
+
+    with pytest.raises(
+        NotImplementedError,
+        match=r"^Signing with a context is not supported for ML-DSA keys in an HSM\.$",
+    ):
+        key.sign(b"data", context=b"context")
+
+    with pytest.raises(
+        NotImplementedError,
+        match=r"^Signing a precomputed mu is not supported for ML-DSA keys in an HSM\.$",
+    ):
+        key.sign_mu(bytes(64))
 
 
 def test_rsa_with_sha3_error() -> None:

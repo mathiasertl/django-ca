@@ -16,6 +16,7 @@
 from unittest.mock import create_autospec
 
 import pkcs11
+from pkcs11 import Attribute, KeyType, Mechanism
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes
@@ -28,6 +29,11 @@ import pytest
 
 from django_ca.key_backends import key_backends
 from django_ca.key_backends.hsm import HSMBackend
+from django_ca.key_backends.hsm.keys import (
+    MLDSA_PARAMETER_SETS,
+    PRIVATE_KEY_CLASSES,
+    PKCS11MLDSAPrivateKeyTypes,
+)
 from django_ca.key_backends.hsm.models import (
     HSMCreatePrivateKeyOptions,
     HSMStorePrivateKeyOptions,
@@ -36,6 +42,8 @@ from django_ca.key_backends.hsm.models import (
 from django_ca.key_backends.storages.models import StoragesUsePrivateKeyOptions
 from django_ca.models import CertificateAuthority
 from django_ca.tests.key_backends.conftest import KeyBackendTestBase
+from django_ca.typehints import MLDSAKeyType
+from django_ca.utils import generate_private_key
 
 
 def test_session_with_session_read_only_exception(hsm_backend: HSMBackend) -> None:
@@ -48,6 +56,20 @@ def test_session_with_session_read_only_exception(hsm_backend: HSMBackend) -> No
             )
 
             session_mock.get_key()
+
+
+def test_session_with_mechanism_invalid_exception(hsm_backend: HSMBackend) -> None:
+    """Test exception message when MechanismInvalid() is raised."""
+    with pytest.raises(  # noqa: PT012
+        pkcs11.MechanismInvalid, match=r"^The HSM does not support this key type or algorithm\.$"
+    ):
+        with hsm_backend.session(so_pin=None, user_pin=settings.PKCS11_USER_PIN) as session:
+            session_mock = create_autospec(session, spec_set=True)
+            session_mock.generate_keypair = create_autospec(
+                session.generate_keypair, spec_set=True, side_effect=pkcs11.MechanismInvalid()
+            )
+
+            session_mock.generate_keypair(KeyType.ML_DSA)
 
 
 def test_session_with_unknown_pkcs11_exception(hsm_backend: HSMBackend) -> None:
@@ -180,6 +202,38 @@ def test_create_private_key_with_unknown_key_type(root: CertificateAuthority, ca
     backend: HSMBackend = key_backends["hsm"]  # type: ignore[assignment]
     with pytest.raises(ValueError, match=r"^WRONG: unknown key type$"):
         backend.create_private_key(root, "WRONG", options)  # type: ignore[arg-type]  # what we test
+
+
+@pytest.mark.parametrize("key_type", ("ML-DSA-44", "ML-DSA-65", "ML-DSA-87"))
+def test_mldsa_create_private_key(key_type: MLDSAKeyType) -> None:
+    """Test creating and using an ML-DSA key without an HSM (SoftHSM<=2.7.0 does not support ML-DSA)."""
+    public_key = generate_private_key(None, key_type, None).public_key()
+    pkcs11_private_key = create_autospec(pkcs11.SignMixin, instance=True, spec_set=True)
+    pkcs11_private_key.sign.return_value = b"signature"
+    session = create_autospec(pkcs11.Session, instance=True, spec_set=True)
+    session.get_key.side_effect = pkcs11.NoSuchKey
+    session.generate_keypair.return_value = (
+        {Attribute.VALUE: public_key.public_bytes_raw()},
+        pkcs11_private_key,
+    )
+
+    backend: HSMBackend = key_backends["hsm"]  # type: ignore[assignment]
+    # pylint: disable-next=protected-access
+    private_key = backend._create_private_key(session, "id", "label", key_type, None, None)
+    session.generate_keypair.assert_called_once_with(
+        KeyType.ML_DSA,
+        public_template={Attribute.PARAMETER_SET: MLDSA_PARAMETER_SETS[key_type]},
+        private_template={Attribute.EXTRACTABLE: False},
+        store=True,
+        id=b"id",
+        label="label",
+    )
+
+    assert isinstance(private_key, PKCS11MLDSAPrivateKeyTypes)
+    assert isinstance(private_key, PRIVATE_KEY_CLASSES[key_type])
+    assert private_key.public_key() == public_key
+    assert private_key.sign(b"data") == b"signature"
+    pkcs11_private_key.sign.assert_called_once_with(b"data", mechanism=Mechanism.ML_DSA)
 
 
 def test_store_private_key_with_unknown_type(

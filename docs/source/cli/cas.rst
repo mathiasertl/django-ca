@@ -96,8 +96,7 @@ Before using ML-DSA keys, note that:
 
 * Many clients do not support ML-DSA yet and will not be able to validate certificates.
 * Keys and signatures are a lot larger than those of other key types, and so are certificates.
-* The :ref:`HSM backend <hsm_backend>` and the :ref:`HSM OCSP key backend <key_backends_ocsp_hsm_backend>` do
-  not support ML-DSA keys.
+* You can only store ML-DSA keys in an HSM if :ref:`your HSM supports them <hsm_backend>`.
 * ML-DSA keys cannot be used as account keys for :doc:`ACMEv2 </acme>`.
 * ML-DSA keys can only be used for signatures. Certificates for ML-DSA keys cannot use the
   ``keyEncipherment``, ``dataEncipherment`` or ``keyAgreement`` key usage (`RFC 9881, section 5

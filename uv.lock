@@ -1014,7 +1014,7 @@ requires-dist = [
     { name = "psycopg", extras = ["c", "pool"], marker = "extra == 'postgres'", specifier = ">=3.1" },
     { name = "pydantic", specifier = ">=2.14" },
     { name = "pymemcache", marker = "extra == 'memcached'", specifier = ">=4.0" },
-    { name = "python-pkcs11", marker = "extra == 'hsm'", specifier = ">=0.9" },
+    { name = "python-pkcs11", marker = "extra == 'hsm'", specifier = ">=0.9.5" },
     { name = "pyyaml", marker = "extra == 'yaml'", specifier = ">=6.0.0" },
     { name = "redis", marker = "extra == 'redis'", specifier = ">=6.0" },
     { name = "requests", specifier = ">=2.32.3" },
