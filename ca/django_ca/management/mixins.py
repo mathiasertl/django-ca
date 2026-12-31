@@ -34,7 +34,7 @@ from django.core.management.base import BaseCommand, CommandError, CommandParser
 from django_ca.conf import model_settings
 from django_ca.constants import DEFAULT_KEY_BACKEND_KEY, SIGNATURE_HASH_ALGORITHM_NAMES
 from django_ca.extensions import extension_as_text, get_extension_name
-from django_ca.key_backends import key_backends
+from django_ca.key_backends import key_backends, ocsp_key_backends
 from django_ca.management import actions
 from django_ca.management.actions import IntegerRangeAction, KeyBackendAction
 from django_ca.models import Certificate, CertificateAuthority, X509CertMixin
@@ -43,6 +43,7 @@ from django_ca.typehints import (
     ActionsContainer,
     ArgumentGroup,
     CertificateExtension,
+    ParsableKeyType,
     SignatureHashAlgorithm,
     X509CertMixinTypeVar,
 )
@@ -253,6 +254,20 @@ class CertificateAuthorityDetailMixin(_Base, metaclass=abc.ABCMeta):
             metavar="SECONDS",
             help="How long (*in seconds*) OCSP responses are valid (default: 86400).",
         )
+
+    def validate_ocsp_key_backend(self, ocsp_key_backend: str, key_type: ParsableKeyType) -> None:
+        """Validate that the OCSP key backend supports the key type of the certificate authority.
+
+        OCSP responder keys always have the same type as the key of the certificate authority.
+        """
+        try:
+            backend = ocsp_key_backends[ocsp_key_backend]
+        except (ImproperlyConfigured, ValueError) as ex:
+            # The backend cannot be loaded, e.g. because a required library is not installed on this host.
+            raise CommandError(f"{ocsp_key_backend}: Cannot load OCSP key backend: {ex}") from ex
+
+        if key_type not in backend.supported_key_types:
+            raise CommandError(f"{key_type}: Key type not supported by {ocsp_key_backend} OCSP key backend.")
 
     def add_rest_api_group(self, parser: CommandParser) -> None:
         """Add arguments for the REST API (if enabled)."""

@@ -79,6 +79,11 @@ class Command(CertificateAuthorityDetailMixin, BaseCommand):
     ) -> None:
         self.validate_api_parameters(api_enabled)
 
+        # NOTE: Only validated if the backend is changed, so that a CA that already uses an unsupported
+        #   backend can still be edited.
+        if ocsp_key_backend is not None:
+            self.validate_ocsp_key_backend(ocsp_key_backend, ca.key_type)
+
         # TODO: it's currently not possible to clear sign_ fields
         if sign_authority_information_access is not None:
             ca.sign_authority_information_access = x509.Extension(

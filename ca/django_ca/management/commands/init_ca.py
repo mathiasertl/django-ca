@@ -391,6 +391,7 @@ class Command(
             raise CommandError(
                 f"{elliptic_curve}: Elliptic curve not supported by {key_backend.alias} key backend."
             )
+        self.validate_ocsp_key_backend(ocsp_key_backend, key_type)
         self.validate_api_parameters(api_enabled)
         self.validate_acme_parameters(acme_enabled, acme_registration, acme_profile, acme_requires_contact)
 

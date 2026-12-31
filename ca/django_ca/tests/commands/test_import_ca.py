@@ -342,6 +342,18 @@ def test_hsm_store_key_with_dsa_keys() -> None:
         import_ca("dsa", key_path, pem_path, key_backend=key_backends["hsm"], hsm_key_label="dsa")
 
 
+@pytest.mark.parametrize(("name", "key_type"), (("dsa", "DSA"), ("mldsa65", "ML-DSA-65")))
+def test_key_type_not_supported_by_ocsp_key_backend(tmpcadir: Path, name: str, key_type: str) -> None:
+    """Test importing a CA with a key type that is not supported by the selected OCSP key backend."""
+    key_path = CERT_DATA[name]["key_path"]
+    pem_path = CERT_DATA[name]["pub_path"]
+
+    with assert_command_error(rf"^{key_type}: Key type not supported by hsm OCSP key backend\.$"):
+        import_ca(name, key_path, pem_path, ocsp_key_backend="hsm")
+    assert not CertificateAuthority.objects.exists()
+    assert not list(tmpcadir.glob("**/*.key"))
+
+
 @pytest.mark.freeze_time(TIMESTAMPS["everything_valid"])  # b/c of signature validation in the end.
 def test_with_db_backend(usable_ca_name_by_type: str, subject: x509.Name) -> None:
     """Test storing ED448/Ed25519 keys in the HSM, which is not supported."""

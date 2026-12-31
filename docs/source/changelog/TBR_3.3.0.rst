@@ -68,6 +68,9 @@ Command-line
 * :command:`manage.py init_ca`: Show a warning when creating a certificate authority with an elliptic curve
   smaller than 384 bits or an Ed25519 key (see `#337
   <https://github.com/mathiasertl/django-ca/issues/337>`_ and :ref:`cli_cas_discouraged_curves`).
+* :command:`manage.py init_ca`, :command:`manage.py import_ca` and :command:`manage.py edit_ca` now show an
+  error if the OCSP key backend does not support the key type of the certificate authority. Previously, only
+  generating the OCSP key failed (fixes `#333 <https://github.com/mathiasertl/django-ca/issues/333>`_).
 
 ***************
 Admin interface

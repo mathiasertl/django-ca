@@ -250,7 +250,8 @@ backend:
 
 This backend does not support DSA and ML-DSA keys. OCSP responder certificates use the same key type as the
 certificate authority, so you have to use a different OCSP key backend for certificate authorities with such a
-key. This is not checked when you create or edit a certificate authority, only generating OCSP keys will fail.
+key. The ``manage.py`` commands named above show an error if you select a backend that does not support
+the key.
 
 .. _key_backends_ocsp_db_backend:
 

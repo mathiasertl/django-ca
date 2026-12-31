@@ -1618,6 +1618,17 @@ def test_mldsa_not_supported_by_hsm_backend(ca_name: str) -> None:
         init_ca(ca_name, key_backend=key_backends["hsm"], key_type="ML-DSA-65")
 
 
+@pytest.mark.django_db
+@pytest.mark.parametrize("key_type", ("DSA", "ML-DSA-44", "ML-DSA-65", "ML-DSA-87"))
+def test_key_type_not_supported_by_ocsp_key_backend(tmpcadir: Path, ca_name: str, key_type: str) -> None:
+    """Test creating a CA with a key type that is not supported by the selected OCSP key backend."""
+    msg = rf"^{key_type}: Key type not supported by hsm OCSP key backend\.$"
+    with assert_command_error(msg), assert_create_ca_signals(False, False):
+        init_ca(ca_name, key_type=key_type, ocsp_key_backend="hsm")
+    assert not CertificateAuthority.objects.exists()
+    assert not list(tmpcadir.glob("**/*.key"))
+
+
 def test_key_type_not_supported_by_backend(settings: Settings, ca_name: str) -> None:
     """Test creating a key with a type that is not supported by the selected backend."""
     settings.CA_KEY_BACKENDS = {

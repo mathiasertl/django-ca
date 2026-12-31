@@ -125,6 +125,7 @@ Note that the private key will be copied to the directory configured by the CA_D
         key_type = get_private_key_type(key_loaded)
         if key_type not in key_backend.supported_key_types:
             raise CommandError(f"{key_type}: Not supported by the {key_backend.alias} key backend.")
+        self.validate_ocsp_key_backend(ocsp_key_backend, key_type)
 
         # load certificate
         try:

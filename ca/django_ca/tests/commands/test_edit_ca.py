@@ -196,6 +196,58 @@ def test_ocsp_responder_arguments(root: CertificateAuthority, settings: Settings
     assert root.ocsp_response_validity == 3600
 
 
+def test_key_type_not_supported_by_ocsp_key_backend(mldsa_ca: CertificateAuthority) -> None:
+    """Test selecting an OCSP key backend that does not support the key type of the CA."""
+    msg = rf"^{mldsa_ca.key_type}: Key type not supported by hsm OCSP key backend\.$"
+    with assert_command_error(msg):
+        edit_ca(mldsa_ca, ocsp_key_backend="hsm", website=WEBSITE)
+
+    mldsa_ca.refresh_from_db()
+    assert mldsa_ca.ocsp_key_backend_alias == "default"
+    assert mldsa_ca.website == ""
+
+
+def test_edit_ca_with_unsupported_ocsp_key_backend(mldsa_ca: CertificateAuthority) -> None:
+    """Test that a CA that already uses an unsupported OCSP key backend can still be edited."""
+    mldsa_ca.ocsp_key_backend_alias = "hsm"
+    mldsa_ca.save()
+
+    edit_ca(mldsa_ca, enabled=False)
+    assert mldsa_ca.enabled is False
+    assert mldsa_ca.ocsp_key_backend_alias == "hsm"
+
+    # The CA can be switched to a supported backend.
+    edit_ca(mldsa_ca, ocsp_key_backend="db")
+    assert mldsa_ca.ocsp_key_backend_alias == "db"
+
+
+@pytest.mark.parametrize(
+    ("config", "msg"),
+    (
+        (
+            {"BACKEND": "django_ca.wrong.Backend"},
+            r"Could not find backend 'django_ca\.wrong\.Backend': No module named 'django_ca\.wrong'",
+        ),
+        (
+            {
+                "BACKEND": "django_ca.key_backends.storages.StoragesOCSPBackend",
+                "OPTIONS": {"storage_alias": "wrong"},
+            },
+            r"broken: wrong: Storage alias is not configured\.",
+        ),
+    ),
+)
+def test_ocsp_key_backend_cannot_be_loaded(
+    settings: Settings, root: CertificateAuthority, config: dict[str, Any], msg: str
+) -> None:
+    """Test selecting an OCSP key backend that cannot be loaded."""
+    settings.CA_OCSP_KEY_BACKENDS = {**settings.CA_OCSP_KEY_BACKENDS, "broken": config}
+    with assert_command_error(rf"^broken: Cannot load OCSP key backend: {msg}$"):
+        edit_ca(root, ocsp_key_backend="broken")
+    root.refresh_from_db()
+    assert root.ocsp_key_backend_alias == "default"
+
+
 def test_invalid_acme_profile(root: CertificateAuthority) -> None:
     """Test setting an invalid ACME profile."""
     with assert_command_error(r"^unknown-profile: Profile is not defined\.$"):
