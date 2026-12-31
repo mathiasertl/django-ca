@@ -77,6 +77,8 @@ The type of private key can be configured with the ``--key-type`` parameter. Cur
 ``RSA`` (the default), ``EC`` (for elliptic curve cryptography based keys), ``Ed448``, ``Ed25519``,
 ``ML-DSA-44``, ``ML-DSA-65`` and ``ML-DSA-87``. ``DSA`` is also supported but the use is discouraged.
 
+``Ed25519`` is also discouraged for new certificate authorities, see :ref:`cli_cas_discouraged_curves`.
+
 .. _cli_cas_ml_dsa:
 
 ML-DSA keys
@@ -121,6 +123,29 @@ When generating an ``EC`` (elliptic curve) private key, you can chose the ellipt
 The supported elliptic curves are the curves found in the :py:attr:`~django_ca.constants.ELLIPTIC_CURVE_TYPES`
 constant. Please see the `cryptography information on elliptic curves
 <https://cryptography.io/en/latest/hazmat/primitives/asymmetric/ec/>`_ for more information on each curve.
+
+.. _cli_cas_discouraged_curves:
+
+Discouraged curves
+~~~~~~~~~~~~~~~~~~
+
+Do not use elliptic curves smaller than 384 bits, such as ``secp256r1`` (also called P-256), or ``Ed25519``
+keys for new certificate authorities. NIST `deprecated them in December 2026
+<https://csrc.nist.gov/News/2026/accelerating-cryptographic-algorithm-transition>`_ and will disallow their use
+after 2027, with some exceptions such as verifying existing signatures.
+
+Use ``secp384r1`` (the default for ``EC`` keys) or ``RSA`` instead. Neither is secure against attacks by
+quantum computers, so consider them an interim solution until your clients support :ref:`ML-DSA keys
+<cli_cas_ml_dsa>`.
+
+If you already have a certificate authority that uses one of these keys, it will continue to work, but you
+should plan to replace it with a new one. The key of an existing certificate authority cannot be changed, and
+its OCSP responder keys use the same type of key and the same curve.
+
+Some browsers will stop trusting *public* certificate authorities that use ``secp256r1`` in March 2027. Chrome
+`does not block private certificate authorities
+<https://blog.google/security/keeping-https-connections-safe-in-chrome/>`_ that you added to the trust store
+yourself.
 
 Hostname
 ========
