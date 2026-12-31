@@ -39,7 +39,8 @@ runs:
           docker buildx imagetools create --tag $new_tag $tag
         done <<< "${{ inputs.tags }}"
 
-        DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "$new_tag" | cut -d@ -f2)
+        # NOTE: imagetools does not pull the image, so "docker inspect" would not find it.
+        DIGEST=$(docker buildx imagetools inspect "$new_tag" --format '{{.Manifest.Digest}}')
         echo "digest=$DIGEST" >> $GITHUB_OUTPUT
 
     - name: Generate artifact attestation for Docker Hub
