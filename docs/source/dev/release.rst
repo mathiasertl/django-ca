@@ -121,8 +121,10 @@ Create a release with::
 The release script will:
 
 * Validate the current state in your repository.
+* Check that you are on the ``main`` branch, that it is identical to ``main`` on GitHub and that all GitHub
+  Actions were successful. This requires the `GitHub CLI <https://cli.github.com/>`_.
 * Create a new signed git tag.
-* Push the git tag.
+* Push the git tag. This **immediately publishes the release** on PyPI, Docker Hub and GitHub.
 
 Update Docker Hub
 =================

@@ -16,6 +16,7 @@
 import argparse
 import difflib
 import importlib
+import json
 import types
 import typing
 from datetime import UTC, datetime
@@ -92,6 +93,38 @@ class Command(DevCommand):
         if release not in workflow["jobs"]["build"]["strategy"]["matrix"]["version"]:
             raise CommandError(f"{path}: matrix does not contain {release}.")
 
+    def check_main_branch(self, repo: "Repo") -> None:
+        """Check that ``main`` is checked out and identical to ``main`` on GitHub."""
+        if repo.head.is_detached or repo.active_branch.name != "main":
+            raise CommandError("Releases can only be created from the main branch.")
+
+        info("Fetching origin...")
+        repo.remotes.origin.fetch()
+        if repo.head.commit != repo.commit("origin/main"):
+            raise CommandError("main is not identical to origin/main, push or pull first.")
+
+    def check_github_actions(self, commit: str) -> None:
+        """Check that all GitHub Actions for this commit in the ``main`` branch were successful."""
+        info(f"Checking GitHub Actions for {commit}...")
+        proc = self.run(
+            *("gh", "run", "list", "--commit", commit, "--branch", "main", "--event", "push"),
+            *("--limit", "100", "--json", "workflowName,status,conclusion"),
+            capture_output=True,
+            text=True,
+        )
+        runs = json.loads(proc.stdout)
+        if not runs:
+            raise CommandError(f"{commit}: No GitHub Actions found.")
+
+        # NOTE: conclusion is an empty string while the workflow is still running.
+        failed = [
+            f"{run['workflowName']} ({run['conclusion'] or run['status']})"
+            for run in runs
+            if run["conclusion"] not in ("success", "skipped")
+        ]
+        if failed:
+            raise CommandError(f"GitHub Actions have not succeeded: {', '.join(sorted(failed))}")
+
     def pre_tag_checks(self, release: str) -> "Repo":
         """Perform checks that can be done before we even tag the repository."""
         docker_compose = importlib.import_module("devscripts.docker")
@@ -99,6 +132,8 @@ class Command(DevCommand):
         repo = typing.cast("Repo", self.git.Repo(str(config.ROOT_DIR)))
         if repo.is_dirty(untracked_files=True):
             raise CommandError("Repository has untracked changes.")
+
+        self.check_main_branch(repo)
 
         # Make sure that the docker compose files are present and default to the about-to-be-released version
         if docker_compose.validate_docker_compose_files(release) != 0:
@@ -108,6 +143,9 @@ class Command(DevCommand):
 
         # Validate that docs/source/changelog.rst has a proper header
         self._validate_changelog(release)
+
+        # Pushing the tag immediately publishes the release, so make sure that all tests have passed.
+        self.check_github_actions(repo.head.commit.hexsha)
 
         return repo
 
