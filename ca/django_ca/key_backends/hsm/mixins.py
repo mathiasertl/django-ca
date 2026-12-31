@@ -11,10 +11,11 @@
 # You should have received a copy of the GNU General Public License along with django-ca. If not, see
 # <http://www.gnu.org/licenses/>.
 
-"""Miixin classes for HSM key backends."""
+"""Mixin classes for HSM key backends."""
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from typing import Any
 
 import pkcs11
 from pkcs11 import KeyType, ObjectClass, Session
@@ -22,19 +23,13 @@ from pkcs11.util.ec import encode_named_curve_parameters
 
 from asn1crypto.algos import SignedDigestAlgorithmId
 
-from django_ca.key_backends.hsm.keys import (
-    PKCS11Ed448PrivateKey,
-    PKCS11Ed25519PrivateKey,
-    PKCS11EllipticCurvePrivateKey,
-    PKCS11PrivateKeyTypes,
-    PKCS11RSAPrivateKey,
-)
+from django_ca.key_backends.hsm.keys import PRIVATE_KEY_CLASSES, PKCS11PrivateKeyTypes
 from django_ca.key_backends.hsm.session import SessionPool
 from django_ca.key_backends.hsm.typehints import SupportedKeyType
 from django_ca.typehints import EllipticCurveName, ParsableKeyType
 
 #: Key types supported by :py:class:`HSMKeyBackendMixin`, and thus by all HSM key backends.
-SUPPORTED_KEY_TYPES: tuple[SupportedKeyType, ...] = ("RSA", "EC", "Ed25519", "Ed448")
+SUPPORTED_KEY_TYPES: tuple[SupportedKeyType, ...] = tuple(PRIVATE_KEY_CLASSES)
 
 
 class HSMKeyBackendMixin:
@@ -86,6 +81,12 @@ class HSMKeyBackendMixin:
             # Catch-all for any PKCS11 error. Should not happen, as all relevant errors are handled above.
             raise pkcs11.PKCS11Error(f"Unknown pkcs11 error ({type(ex).__name__}).") from ex
 
+    def _load_private_key(self, session: Session, options: dict[str, Any]) -> PKCS11PrivateKeyTypes:
+        key_type: SupportedKeyType = options["key_type"]
+        if key_type not in PRIVATE_KEY_CLASSES:
+            raise ValueError(f"{key_type}: Unsupported key type.")
+        return PRIVATE_KEY_CLASSES[key_type](session, options["key_id"], options["key_label"])
+
     def _create_private_key(
         self,
         session: Session,
@@ -111,15 +112,6 @@ class HSMKeyBackendMixin:
             pkcs11_public_key, pkcs11_private_key = session.generate_keypair(
                 pkcs11.KeyType.RSA, key_size, id=key_id.encode(), label=key_label, store=True
             )
-
-            private_key: PKCS11PrivateKeyTypes = PKCS11RSAPrivateKey(
-                session=session,
-                key_id=key_id,
-                key_label=key_label,
-                pkcs11_private_key=pkcs11_private_key,
-                pkcs11_public_key=pkcs11_public_key,
-            )
-
         elif key_type in ("Ed25519", "Ed448"):
             named_curve_parameters = encode_named_curve_parameters(
                 SignedDigestAlgorithmId(key_type.lower()).dotted
@@ -135,24 +127,6 @@ class HSMKeyBackendMixin:
                 id=key_id.encode(),
                 label=key_label,
             )
-
-            if key_type == "Ed25519":
-                private_key = PKCS11Ed25519PrivateKey(
-                    session=session,
-                    key_id=key_id,
-                    key_label=key_label,
-                    pkcs11_private_key=pkcs11_private_key,
-                    pkcs11_public_key=pkcs11_public_key,
-                )
-            else:
-                private_key = PKCS11Ed448PrivateKey(
-                    session=session,
-                    key_id=key_id,
-                    key_label=key_label,
-                    pkcs11_private_key=pkcs11_private_key,
-                    pkcs11_public_key=pkcs11_public_key,
-                )
-
         elif key_type == "EC":
             # TYPEHINT NOTE: elliptic curve is always set if key_type is EC.
             elliptic_curve_name = elliptic_curve.lower()  # type: ignore[union-attr]
@@ -165,15 +139,13 @@ class HSMKeyBackendMixin:
             pkcs11_public_key, pkcs11_private_key = parameters.generate_keypair(
                 store=True, id=key_id.encode(), label=key_label
             )
-
-            private_key = PKCS11EllipticCurvePrivateKey(
-                session=session,
-                key_id=key_id,
-                key_label=key_label,
-                pkcs11_private_key=pkcs11_private_key,
-                pkcs11_public_key=pkcs11_public_key,
-            )
         else:
             raise ValueError(f"{key_type}: unknown key type")
 
-        return private_key
+        return PRIVATE_KEY_CLASSES[key_type](
+            session=session,
+            key_id=key_id,
+            key_label=key_label,
+            pkcs11_private_key=pkcs11_private_key,
+            pkcs11_public_key=pkcs11_public_key,
+        )

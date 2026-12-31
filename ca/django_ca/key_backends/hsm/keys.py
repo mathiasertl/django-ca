@@ -15,6 +15,7 @@
 
 import hashlib
 from copy import deepcopy
+from types import MappingProxyType
 from typing import ClassVar, NoReturn, Self, cast
 
 import pkcs11
@@ -36,6 +37,8 @@ from cryptography.hazmat.primitives.asymmetric.padding import (
 from cryptography.hazmat.primitives.asymmetric.rsa import RSAPublicKey
 from cryptography.hazmat.primitives.asymmetric.utils import NoDigestInfo, Prehashed
 from cryptography.hazmat.primitives.serialization import load_der_public_key
+
+from django_ca.key_backends.hsm.typehints import SupportedKeyType
 
 
 class PKCS11PrivateKeyMixin:
@@ -325,4 +328,13 @@ class PKCS11Ed448PrivateKey(  # type: ignore[misc]  # mypy complains about sign(
 
 PKCS11PrivateKeyTypes = (
     PKCS11RSAPrivateKey | PKCS11Ed25519PrivateKey | PKCS11Ed448PrivateKey | PKCS11EllipticCurvePrivateKey
+)
+
+PRIVATE_KEY_CLASSES: MappingProxyType[SupportedKeyType, type[PKCS11PrivateKeyTypes]] = MappingProxyType(
+    {
+        "RSA": PKCS11RSAPrivateKey,
+        "EC": PKCS11EllipticCurvePrivateKey,
+        "Ed25519": PKCS11Ed25519PrivateKey,
+        "Ed448": PKCS11Ed448PrivateKey,
+    }
 )

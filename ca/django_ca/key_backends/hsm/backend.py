@@ -37,13 +37,7 @@ from django.core.management import CommandError
 from django_ca import constants
 from django_ca.conf import model_settings
 from django_ca.key_backends import KeyBackend
-from django_ca.key_backends.hsm.keys import (
-    PKCS11Ed448PrivateKey,
-    PKCS11Ed25519PrivateKey,
-    PKCS11EllipticCurvePrivateKey,
-    PKCS11PrivateKeyTypes,
-    PKCS11RSAPrivateKey,
-)
+from django_ca.key_backends.hsm.keys import PKCS11PrivateKeyTypes
 from django_ca.key_backends.hsm.mixins import SUPPORTED_KEY_TYPES, HSMKeyBackendMixin
 from django_ca.key_backends.hsm.models import (
     HSMCreatePrivateKeyOptions,
@@ -138,20 +132,7 @@ class HSMBackend(
         return so_pin, user_pin
 
     def _get_private_key(self, ca: "CertificateAuthority", session: Session) -> PKCS11PrivateKeyTypes:
-        key_id: str = ca.key_backend_options["key_id"]
-        key_label: str = ca.key_backend_options["key_label"]
-        key_type: SupportedKeyType = ca.key_backend_options["key_type"]
-
-        if key_type == "RSA":
-            return PKCS11RSAPrivateKey(session, key_id, key_label)
-        if key_type == "Ed448":
-            return PKCS11Ed448PrivateKey(session, key_id, key_label)
-        if key_type == "Ed25519":
-            return PKCS11Ed25519PrivateKey(session, key_id, key_label)
-        if key_type == "EC":
-            return PKCS11EllipticCurvePrivateKey(session, key_id, key_label)
-
-        raise ValueError(f"{key_type}: Unsupported key type.")
+        return self._load_private_key(session, ca.key_backend_options)
 
     def add_create_private_key_arguments(self, group: ArgumentGroup) -> None:
         self._add_key_label_argument(group)

@@ -25,13 +25,6 @@ from cryptography.x509.ocsp import OCSPResponse, OCSPResponseBuilder
 
 from django_ca.constants import ELLIPTIC_CURVE_NAMES
 from django_ca.key_backends import OCSPKeyBackend
-from django_ca.key_backends.hsm.keys import (
-    PKCS11Ed448PrivateKey,
-    PKCS11Ed25519PrivateKey,
-    PKCS11EllipticCurvePrivateKey,
-    PKCS11PrivateKeyTypes,
-    PKCS11RSAPrivateKey,
-)
 from django_ca.key_backends.hsm.mixins import SUPPORTED_KEY_TYPES, HSMKeyBackendMixin
 from django_ca.key_backends.hsm.typehints import SupportedKeyType
 from django_ca.typehints import ParsableKeyType, SignatureHashAlgorithm
@@ -97,20 +90,6 @@ class HSMOCSPBackend(HSMKeyBackendMixin, OCSPKeyBackend):
         builder: OCSPResponseBuilder,
         signature_hash_algorithm: SignatureHashAlgorithm | None,
     ) -> OCSPResponse:
-        key_id = ca.ocsp_key_backend_options["private_key"]["key_id"]
-        key_label = ca.ocsp_key_backend_options["private_key"]["key_label"]
-        key_type = ca.ocsp_key_backend_options["private_key"]["key_type"]
-
         with self.session() as session:
-            if key_type == "RSA":
-                private_key: PKCS11PrivateKeyTypes = PKCS11RSAPrivateKey(session, key_id, key_label)
-            elif key_type == "Ed448":
-                private_key = PKCS11Ed448PrivateKey(session, key_id, key_label)
-            elif key_type == "Ed25519":
-                private_key = PKCS11Ed25519PrivateKey(session, key_id, key_label)
-            elif key_type == "EC":
-                private_key = PKCS11EllipticCurvePrivateKey(session, key_id, key_label)
-            else:  # pragma: no cover
-                raise ValueError(f"{key_type}: Unsupported key type.")
-
+            private_key = self._load_private_key(session, ca.ocsp_key_backend_options["private_key"])
             return builder.sign(private_key, signature_hash_algorithm)
