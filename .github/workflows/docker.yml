@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - main
+      - "release/*"
     tags:
       - "*"
   pull_request:
@@ -63,7 +64,7 @@ jobs:
       DJANGO_CA_VERSION: ${{ needs.calc-version.outputs.django-ca-version }}
     strategy:
       matrix:
-        python-version: [ "3.11", "3.12", "3.13", "3.14", "3.15" ]
+        python-version: [ "3.15" ]
         debian-version: [ "trixie" ]
     permissions:
       contents: read
@@ -107,7 +108,7 @@ jobs:
     strategy:
       matrix:
         alpine-version: [ "3.24" ]
-        python-version: [ "3.11", "3.12", "3.13", "3.14", "3.15" ]
+        python-version: [ "3.15" ]
     permissions:
       contents: read
       actions: write
