@@ -2,7 +2,7 @@ configuration:
   context:
     apt_install: "{{ apt }} install{% if run %} -y{% endif %}"
     uv: uv
-    base_box: ubuntu/jammy64
+    base_box: bento/ubuntu-26.04
     hostname: ca.example.com
     DHPARAM_BITS: "4096"
     DB_PASSWORD: ...
@@ -48,7 +48,8 @@ configuration:
       options:
         prepare_box:
           path: box
-          name: django-ca-from-source
+          # Prepared boxes are cached by name, so change it when changing base_box.
+          name: django-ca-from-source-26.04
 parts:
   - id: apt-update
     name: Install required packages...
@@ -125,18 +126,15 @@ parts:
           - command: sudo -u postgres psql
             doc:
               output: |
-                postgres=# CREATE DATABASE django_ca;
-                CREATE DATABASE
                 postgres=# CREATE USER django_ca WITH ENCRYPTED PASSWORD '...';
                 CREATE ROLE
-                postgres=# GRANT ALL PRIVILEGES ON DATABASE django_ca TO django_ca;
-                GRANT
+                postgres=# CREATE DATABASE django_ca OWNER django_ca;
+                CREATE DATABASE
             run:
               stdin:
                 contents: |
-                  CREATE DATABASE django_ca;
                   CREATE USER django_ca WITH ENCRYPTED PASSWORD '{{ DB_PASSWORD }}';
-                  GRANT ALL PRIVILEGES ON DATABASE django_ca TO django_ca;
+                  CREATE DATABASE django_ca OWNER django_ca;
       mariadb:
         commands:
           - command: openssl rand -base64 32

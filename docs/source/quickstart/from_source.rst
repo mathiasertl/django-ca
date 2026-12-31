@@ -53,6 +53,12 @@ or MariaDB. To install either:
 
 .. structured-tutorial-part:: install-db
 
+.. NOTE::
+
+   This tutorial installs Django 6.1, which requires at least PostgreSQL 15, MariaDB 10.11 or MySQL 8.4. Some
+   older distributions (e.g. Ubuntu 22.04) only include older versions. In this case, install a newer version
+   of the database from a different source.
+
 Install cache
 -------------
 

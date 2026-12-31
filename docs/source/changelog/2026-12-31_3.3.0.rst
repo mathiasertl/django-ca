@@ -96,6 +96,8 @@ Dependencies
   * Some malformed certificates can no longer be processed, e.g. certificates with an empty
     SubjectAlternativeName extension or non-ASCII characters in email addresses in the subject.
 
+* Note that Django 6.1 (supported since django-ca 3.2.0) requires at least PostgreSQL 15, MariaDB 10.11 or
+  MySQL 8.4. If you use an older database, update it first or continue to use an older version of Django.
 * **BACKWARDS INCOMPATIBLE:** Dropped support for ``cryptography~=49.0``.
 * **BACKWARDS INCOMPATIBLE:** ``acme>=5.12`` and ``josepy>=2.4.0`` are now required (fixes `#336
   <https://github.com/mathiasertl/django-ca/issues/336>`_).
@@ -146,3 +148,9 @@ Docker Compose
 ==============
 
 * Update NGINX to version 1.30. Version 1.28 no longer receives (security) updates.
+
+Installation from source
+========================
+
+* Fix the :doc:`installation guide </quickstart/from_source>` for PostgreSQL 15 or later. The database user
+  must now own the database, as otherwise migrations fail with a "permission denied for schema public" error.
