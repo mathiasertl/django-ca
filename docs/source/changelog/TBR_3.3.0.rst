@@ -36,7 +36,10 @@ Settings
 ACMEv2
 ******
 
-No changes yet.
+* **Security:** Requests with a private key in the JWS header are now rejected before the key is processed.
+  Previously, such requests could be used to exhaust CPU resources without authentication. See the `josepy
+  advisory <https://github.com/certbot/josepy/security/advisories/GHSA-9vrr-mv4r-2xhg>`_ for details (fixes
+  `#336 <https://github.com/mathiasertl/django-ca/issues/336>`_).
 
 *************
 OCSP and CRLs
@@ -110,7 +113,7 @@ Dependencies
     SubjectAlternativeName extension or non-ASCII characters in email addresses in the subject.
 
 * **BACKWARDS INCOMPATIBLE:** Dropped support for ``cryptography~=49.0``.
-* **BACKWARDS INCOMPATIBLE:** ``acme>=5.11`` is now required (fixes `#336
+* **BACKWARDS INCOMPATIBLE:** ``acme>=5.12`` and ``josepy>=2.4.0`` are now required (fixes `#336
   <https://github.com/mathiasertl/django-ca/issues/336>`_).
 
 *******************

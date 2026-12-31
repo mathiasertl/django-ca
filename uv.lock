@@ -1819,7 +1819,7 @@ pydantic2-14 = [
 
 [package.metadata]
 requires-dist = [
-    { name = "acme", specifier = ">=5.11" },
+    { name = "acme", specifier = ">=5.12" },
     { name = "asn1crypto", specifier = ">=1.5" },
     { name = "celery", marker = "extra == 'celery'", specifier = ">=5.6" },
     { name = "cryptography", specifier = ">=50" },
@@ -1830,7 +1830,7 @@ requires-dist = [
     { name = "dnspython", specifier = ">=2.7" },
     { name = "hiredis", marker = "extra == 'redis'", specifier = ">=3.1.0" },
     { name = "idna", specifier = ">=3.10" },
-    { name = "josepy", specifier = ">=2.1.0" },
+    { name = "josepy", specifier = ">=2.4.0" },
     { name = "mysqlclient", marker = "extra == 'mysql'" },
     { name = "packaging" },
     { name = "psycopg", extras = ["c", "pool"], marker = "extra == 'postgres'", specifier = ">=3.1" },
