@@ -4,11 +4,16 @@ Release process
 
 .. highlight:: console
 
+.. NOTE::
+
+   The ``prepare-release`` skill for AI agents (in ``.opencode/skills/``) covers everything up to creating the
+   release. Creating the tag is always done manually by a maintainer.
+
 ***********
 Preparation
 ***********
 
-Run these steps when you begin to create a new release:
+All changes are made in a pull request. Run these steps when you begin to create a new release:
 
 * Ensure that :doc:`the changelog </changelog>` is up to date.
 * Ensure that :doc:`the deprecation timeline </deprecation>` is up to date.
@@ -31,7 +36,14 @@ Create a file with pinned requirements, so that users can reliably reproduce a s
 Update Docker maintenance action
 ================================
 
-Add the new release ``.github/workflows/docker-maintenance.yml``.
+Add the new release to ``.github/workflows/docker-maintenance.yml`` and update ``NEWEST_DJANGO_CA``. The
+action runs weekly and fails until the :ref:`release branch <release-branch>` is created.
+
+Changelog
+=========
+
+Rename the changelog entry to ``docs/source/changelog/<date>_<version>.rst`` and set the same date in the
+title. The date must be the current date **in UTC** when creating the release.
 
 Docker Compose
 ==============
@@ -44,14 +56,17 @@ Docker Compose
 Test current state
 ******************
 
-* Make sure that :command:`tox` runs through for all environments.
-* Push the last commit and make sure that GitHub actions and Read The Docs run through.
+Push the last commit and make sure that GitHub Actions and Read The Docs run through. GitHub Actions cover the
+same environments as :command:`tox`, so there is no need to run it locally.
 
 Test demo
 =========
 
-Make sure that the demo works and test the commands from the output (``manage.py runserver`` should obviously
-be run in a separate shell)::
+In a checkout without existing data, this script creates the demo and tests all commands from the output::
+
+   $ .opencode/skills/prepare-release/test-demo.sh
+
+To do the same manually (``manage.py runserver`` should obviously be run in a separate shell)::
 
    $ ./dev.py clean
    $ ./dev.py init-demo
@@ -61,26 +76,11 @@ be run in a separate shell)::
 Test update
 ===========
 
-Checkout the previous version and create a test data::
+This script creates test data with the previous version, updates to the current commit and validates the test
+data. It also makes sure that the scripts for test data work with the current version. Everything is done in a
+temporary clone, so your own database is not modified::
 
-   $ git checkout $PREVIOUS_VERSION
-   $ rm -rf ca/db.sqlite3 ca/files
-   $ python ca/manage.py migrate
-   $ devscripts/standalone/create-testdata.py
-
-Then checkout the current main branch, run migrations and validate the test data::
-
-   $ git checkout main
-   $ python ca/manage.py migrate
-   $ python ca/manage.py makemigrations --check
-   $ devscripts/standalone/validate-testdata.py
-
-Finally, also make sure that ``devscripts/standalone/create-testdata.py`` also works for the current version::
-
-   $ rm -rf ca/db.sqlite3 ca/files
-   $ python ca/manage.py migrate
-   $ devscripts/standalone/create-testdata.py
-   $ devscripts/standalone/validate-testdata.py
+   $ .opencode/skills/prepare-release/test-update.sh $PREVIOUS_VERSION
 
 Test admin interface
 ====================
@@ -96,6 +96,10 @@ Validate that the tutorials are still working::
 
     $ ./dev.py validate docker
     $ ./dev.py validate docker-compose --no-rebuild
+
+.. WARNING::
+
+   Both commands ignore some errors, so also check the output for error messages.
 
 Also run the source tutorial::
 
@@ -123,6 +127,8 @@ Update Docker Hub
 =================
 
 * Update `Docker Hub <https://hub.docker.com/r/mathiasertl/django-ca>`_.
+
+.. _release-branch:
 
 *********************
 Create release branch
