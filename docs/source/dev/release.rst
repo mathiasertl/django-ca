@@ -7,7 +7,8 @@ Release process
 .. NOTE::
 
    The ``prepare-release`` skill for AI agents (in ``.opencode/skills/``) covers everything up to creating the
-   release. Creating the tag is always done manually by a maintainer.
+   release. Creating the tag is always done manually by a maintainer. The ``finish-release`` skill covers
+   everything after that.
 
 ***********
 Preparation
@@ -136,8 +137,17 @@ Create release branch
 
 Note that the release branch solely exists to update Docker images on a regular basis:
 
-* Create the branch.
-* Run ``./dev.py validate state --release-branch`` and fix errors.
+* Create the branch ``release/$version`` from the tag.
+* Pin linters, mypy and their dependencies to their current minor version. New versions are released
+  frequently and would otherwise cause new errors in the release branch::
+
+      $ python .opencode/skills/finish-release/pin-tools.py
+      $ uv lock
+
+* Reduce the build matrix in ``.github/workflows/``: Run ``./dev.py validate state --release-branch`` and fix
+  errors.
+* Add ``release/*`` to the branches in ``.github/workflows/docker.yml``, so that Docker images are also built
+  (but not published) for the release branch.
 * Push that branch.
 
 ***************
@@ -157,6 +167,3 @@ After a release
       $ grep -r '# pragma:' ca/ docs/source/ devscripts/ *.py
 
 * Update :file:`compose.yaml` to use the ``latest`` version of **django-ca**.
-* Update ``.github/workflows/docker-maintenance.yml`` to include the new release.
-
-  * Make sure that ``NEWEST_DJANGO_CA`` is also updated!
