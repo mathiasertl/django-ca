@@ -137,7 +137,7 @@ def pytest_sessionstart(session: pytest.Session) -> None:  # pylint: disable=unu
     .. seealso:: https://github.com/pydantic/pydantic/discussions/9343
     """
     from django_ca.api import schemas  # noqa: F401, PLC0415
-    from django_ca.pydantic import certificate, extensions  # noqa: F401, PLC0415
+    from django_ca.pydantic import certificate, extensions, messages  # noqa: F401, PLC0415
 
 
 @pytest.fixture
