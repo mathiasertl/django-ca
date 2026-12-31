@@ -110,6 +110,8 @@ Deprecation notices
 *******************
 
 * This is the last version to support ``Python~=3.11.0``.
+* This is the last version to support ``Django~=6.0.0`` (see `#340
+  <https://github.com/mathiasertl/django-ca/issues/340>`_).
 * This is the last version to support ``pydantic~=2.13.0``.
 * This is the last version to support ``cryptography~=50.0``.
 * This is the last version to support DSA keys (cryptography is also deprecating and eventually removing
