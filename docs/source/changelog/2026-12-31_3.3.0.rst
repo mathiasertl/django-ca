@@ -1,6 +1,6 @@
-###########
-3.3.0 (TBR)
-###########
+##################
+3.3.0 (2026-12-31)
+##################
 
 .. spelling::
 
@@ -72,18 +72,6 @@ Command-line
   error if the OCSP key backend does not support the key type of the certificate authority. Previously, only
   generating the OCSP key failed (fixes `#333 <https://github.com/mathiasertl/django-ca/issues/333>`_).
 
-***************
-Admin interface
-***************
-
-No changes yet.
-
-************
-Celery tasks
-************
-
-No changes yet.
-
 **********
 Python API
 **********
@@ -93,18 +81,6 @@ Python API
 * :class:`~django_ca.key_backends.OCSPKeyBackend`: Add `supported_key_types` to define the key types supported
   by an OCSP key backend. Custom backends that do not define it are assumed to support all key types (see
   `#333 <https://github.com/mathiasertl/django-ca/issues/333>`_).
-
-*****
-Views
-*****
-
-No changes yet.
-
-***************************
-Models and database support
-***************************
-
-No changes yet.
 
 ************
 Dependencies
@@ -146,8 +122,9 @@ Setup and packaging
 Docker images
 =============
 
-* **Security:** SBOMs are now included in GitHub images. Previously, only `ghcr.io`-hosted images included it.
-* Wrapper scripts for starting Gunicorn and Celery where translated to Python under new names:
+* **Security:** SBOMs are now included in Docker Hub images. Previously, only `ghcr.io`-hosted images included
+  them.
+* Wrapper scripts for starting Gunicorn and Celery were translated to Python under new names:
 
   ================= ========================
   Old name          New name
@@ -159,8 +136,13 @@ Docker images
 
   Old names will be removed in the next release.
 
-* Python is now installed via `uv` and are based on the plain Debian image. This is in preparation for using
-  "distroless" images.
-* Bytecode is not included for improved startup times (at the expense of larger images). The bytecode adds
-  about 120 MB to the image size (227 MB ->345 MB), but startup time of a simple ``manage -h`` invocation
+* Python is now installed via `uv` and images are based on the plain Debian image. This is in preparation for
+  using "distroless" images.
+* Bytecode is now included for improved startup times (at the expense of larger images). The bytecode adds
+  about 120 MB to the image size (227 MB -> 345 MB), but startup time of a simple ``manage -h`` invocation
   improves from six seconds to 1.5 seconds.
+
+Docker Compose
+==============
+
+* Update NGINX to version 1.30. Version 1.28 no longer receives (security) updates.

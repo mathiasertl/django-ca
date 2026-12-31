@@ -18,7 +18,7 @@ env:
   UV_NO_SYNC: 1
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
-  NEWEST_DJANGO_CA: "3.2.0"
+  NEWEST_DJANGO_CA: "3.3.0"
 
 jobs:
   build:
@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        version: [ "3.1.0", "3.2.0" ]
+        version: [ "3.2.0", "3.3.0" ]
     environment:
       name: Docker Hub
       url: https://hub.docker.com/r/mathiasertl/django-ca

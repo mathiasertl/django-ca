@@ -7,7 +7,7 @@ ARG IMAGE=debian:$DIST-slim
 
 # These arguments are used to more easily assure a consistent version
 # with dev.py validate state
-ARG UV=0.13
+ARG UV=0.14
 
 # Intermediate layer to be able to use a build argument in COPY --from below:
 #   https://stackoverflow.com/a/63472135
