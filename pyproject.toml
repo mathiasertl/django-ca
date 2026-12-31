@@ -10,7 +10,6 @@ python = ["3.11", "3.12", "3.13", "3.14", "3.15"]
 django = ["5.2", "6.0", "6.1"]
 django-lts = "5.2"  # the current LTS version
 cryptography = ["50", "51"]
-acme = ["5.8"]
 pydantic = ["2.13", "2.14"]
 josepy = ["2.2"]
 # Newest uv release: https://pypi.org/project/uv/
@@ -601,9 +600,6 @@ conflicts = [
         { group = "cryptography50" },
         { group = "cryptography51" },
     ],
-    #[
-    #    { group = "acme5.8" },
-    #],
     [
         { group = "pydantic2.13" },
         { group = "pydantic2.14" },
@@ -691,6 +687,5 @@ gunicorn = ["gunicorn>=23"]
 "Django6.1" = ["Django~=6.1.0;python_version>='3.12'"]
 "cryptography50" = ["cryptography~=50.0"]
 "cryptography51" = ["cryptography~=51.0"]
-"acme5.8" = ["acme~=5.8.0"]
 "pydantic2.13" = ["pydantic~=2.13.0"]
 "pydantic2.14" = ["pydantic~=2.14.0"]

@@ -72,7 +72,6 @@ RELEASE = PROJECT_CONFIG["django-ca"]["release"]
 PYTHON_VERSIONS = _load_versions(RELEASE["python"])
 CRYPTOGRAPHY_VERSIONS = cast(tuple[tuple[int], ...], _load_versions(RELEASE["cryptography"]))
 DJANGO_VERSIONS = _load_versions(RELEASE["django"])
-ACME_VERSIONS = _load_versions(RELEASE["acme"])
 JOSEPY_VERSIONS = _load_versions(RELEASE["josepy"])
 PYDANTIC_VERSIONS = _load_versions(RELEASE["pydantic"])
 
@@ -80,24 +79,21 @@ PYDANTIC_VERSIONS = _load_versions(RELEASE["pydantic"])
 NEWEST_PYTHON_VERSION = PYTHON_VERSIONS[-1]
 NEWEST_CRYPTOGRAPHY_VERSION = CRYPTOGRAPHY_VERSIONS[-1]
 NEWEST_DJANGO_VERSION = DJANGO_VERSIONS[-1]
-NEWEST_ACME_VERSION = ACME_VERSIONS[-1]
 NEWEST_PYDANTIC_VERSION = PYDANTIC_VERSIONS[-1]
 
 # Determine if we're running on the respective newest versions
 CRYPTOGRAPHY_VERSION = packaging.version.parse(cryptography.__version__).release
-ACME_VERSION = packaging.version.parse(version("acme")).release
 PYDANTIC_VERSION = packaging.version.parse(version("pydantic")).release
 JOSEPY_VERSION = packaging.version.parse(version("josepy")).release
 
 NEWEST_PYTHON = sys.version_info[0:2] == NEWEST_PYTHON_VERSION
 NEWEST_CRYPTOGRAPHY = CRYPTOGRAPHY_VERSION[:1] == NEWEST_CRYPTOGRAPHY_VERSION
 NEWEST_DJANGO = django.VERSION[:2] == NEWEST_DJANGO_VERSION
-NEWEST_ACME = ACME_VERSION[:2] == NEWEST_ACME_VERSION
 NEWEST_PYDANTIC = PYDANTIC_VERSION[:2] == NEWEST_PYDANTIC_VERSION
-NEWEST_VERSIONS = NEWEST_PYTHON and NEWEST_CRYPTOGRAPHY and NEWEST_DJANGO and NEWEST_ACME and NEWEST_PYDANTIC
+NEWEST_VERSIONS = NEWEST_PYTHON and NEWEST_CRYPTOGRAPHY and NEWEST_DJANGO and NEWEST_PYDANTIC
 
-# Only run Selenium tests if we use the newest Python, cryptography and acme.
-RUN_SELENIUM_TESTS = NEWEST_PYTHON and NEWEST_CRYPTOGRAPHY and NEWEST_ACME and NEWEST_PYDANTIC
+# Only run Selenium tests if we use the newest Python, cryptography and pydantic.
+RUN_SELENIUM_TESTS = NEWEST_PYTHON and NEWEST_CRYPTOGRAPHY and NEWEST_PYDANTIC
 
 CA_OCSP_RESPONSE_CACHE_EXPIRES = timedelta(hours=1)
 CA_OCSP_RESPONSE_CACHE_RENEWAL = timedelta(minutes=30)
