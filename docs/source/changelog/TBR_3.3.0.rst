@@ -102,7 +102,8 @@ Dependencies
     SubjectAlternativeName extension or non-ASCII characters in email addresses in the subject.
 
 * **BACKWARDS INCOMPATIBLE:** Dropped support for ``cryptography~=49.0``.
-* **BACKWARDS INCOMPATIBLE:** Dropped support for ``acme~=5.6.0`` and ``acme~=5.7.0``.
+* **BACKWARDS INCOMPATIBLE:** ``acme>=5.11`` is now required (fixes `#336
+  <https://github.com/mathiasertl/django-ca/issues/336>`_).
 
 *******************
 Deprecation notices

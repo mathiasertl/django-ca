@@ -128,7 +128,7 @@ requires-python = ">=3.11"
 dependencies = [
     "Django~=5.2.0;python_version<'3.12'",
     "Django>=5.2;python_version>='3.12'",
-    "acme>=5.8",
+    "acme>=5.11",
     "asn1crypto>=1.5",
     "cryptography>=50",
     "django-object-actions>=5.0",
