@@ -60,6 +60,9 @@ Command-line
 ************
 
 * :command:`manage.py notify_expiring_certs`: The ``--days`` parameter was removed.
+* :command:`manage.py init_ca`: Show a warning when creating a certificate authority with an elliptic curve
+  smaller than 384 bits or an Ed25519 key (see `#337
+  <https://github.com/mathiasertl/django-ca/issues/337>`_ and :ref:`cli_cas_discouraged_curves`).
 
 ***************
 Admin interface

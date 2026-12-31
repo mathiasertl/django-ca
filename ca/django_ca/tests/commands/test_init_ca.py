@@ -92,6 +92,8 @@ from django_ca.utils import add_colons
 
 use_options = StoragesUsePrivateKeyOptions(password=None)
 
+ED25519_WARNING = "Warning: Ed25519 keys are deprecated by NIST, consider using an EC key with secp384r1.\n"
+
 # pylint: disable=redefined-outer-name  # disabled because of fixtures
 
 
@@ -149,7 +151,15 @@ def assert_ocsp_responder_certificate(ca: CertificateAuthority) -> Certificate:
     return cert
 
 
-def init_ca(name: str, **kwargs: Any) -> CertificateAuthority:  # noqa: ANN401
+def elliptic_curve_warning(elliptic_curve: str) -> str:
+    """Get the warning shown for the given (discouraged) elliptic curve."""
+    return (
+        f"Warning: {elliptic_curve}: Elliptic curves smaller than 384 bits are deprecated by NIST, consider "
+        "using an EC key with secp384r1.\n"
+    )
+
+
+def init_ca(name: str, expected_stderr: str = "", **kwargs: Any) -> CertificateAuthority:  # noqa: ANN401
     """Run a basic init_ca command."""
     stdout = io.StringIO()
     stderr = io.StringIO()
@@ -167,12 +177,16 @@ def init_ca(name: str, **kwargs: Any) -> CertificateAuthority:  # noqa: ANN401
     ca = CertificateAuthority.objects.get(name=name)
 
     assert out == f"{add_colons(ca.serial)}\n"
-    assert err == ""
+    assert err == expected_stderr
     return ca
 
 
 def init_ca_e2e(
-    name: str, subject: str, *args: str, chain: list[CertificateAuthority] | None = None
+    name: str,
+    subject: str,
+    *args: str,
+    chain: list[CertificateAuthority] | None = None,
+    expected_stderr: str = "",
 ) -> CertificateAuthority:
     """Run a init_ca command via cmd_e2e()."""
     if chain is None:
@@ -182,7 +196,7 @@ def init_ca_e2e(
         out, err = cmd_e2e(["init_ca", name, subject, *args])
         ca = CertificateAuthority.objects.get(name=name)
         assert out == f"{add_colons(ca.serial)}\n"
-        assert err == ""
+        assert err == expected_stderr
 
     ca = CertificateAuthority.objects.get(name=name)
     assert_post_create_ca(post, ca)
@@ -1122,6 +1136,7 @@ def test_hsm_backend(
         f"--key-type={key_type}",
         "--key-backend=hsm",
         f"--hsm-key-label={ca_name}",
+        expected_stderr=ED25519_WARNING if key_type == "Ed25519" else "",
     )
 
     assert ca.key_backend_alias == "hsm"
@@ -1150,7 +1165,12 @@ def test_db_backend(
 ) -> None:
     """Basic test for creating a key in the database."""
     ca = init_ca_e2e(
-        ca_name, rfc4514_subject, f"--key-type={key_type}", "--key-backend=db", "--ocsp-key-backend=db"
+        ca_name,
+        rfc4514_subject,
+        f"--key-type={key_type}",
+        "--key-backend=db",
+        "--ocsp-key-backend=db",
+        expected_stderr=ED25519_WARNING if key_type == "Ed25519" else "",
     )
 
     assert ca.key_backend_alias == "db"
@@ -1258,6 +1278,11 @@ def test_hsm_with_ec_options(ca_name: str, ec_curve: EllipticCurveName) -> None:
         key_backend=key_backends["hsm"],
         hsm_key_label=ca_name,
         elliptic_curve=ec_curve,
+        expected_stderr=(
+            elliptic_curve_warning(ec_curve)
+            if constants.ELLIPTIC_CURVE_TYPES[ec_curve]().key_size < 384
+            else ""
+        ),
     )
 
     assert ca.key_backend_alias == "hsm"
@@ -1700,3 +1725,52 @@ def test_get_use_private_key_options_raises_exception(ca_name: str, key_backend:
     with pytest.raises(Exception, match=rf"^{msg}$"):
         with patch.object(key_backend, "get_use_private_key_options", side_effect=exc):
             init_ca(ca_name, key_backend=key_backend)
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("tmpcadir", "mock_tasks")
+@pytest.mark.parametrize("elliptic_curve", ("secp256r1", "secp224r1", "brainpoolP256r1"))
+def test_discouraged_elliptic_curve(ca_name: str, elliptic_curve: str) -> None:
+    """Test that small elliptic curves show a warning, but still work."""
+    ca = init_ca(
+        ca_name,
+        key_type="EC",
+        elliptic_curve=elliptic_curve,
+        expected_stderr=elliptic_curve_warning(elliptic_curve),
+    )
+    public_key = ca.pub.loaded.public_key()
+    assert isinstance(public_key, EllipticCurvePublicKey)
+    assert public_key.curve.name == elliptic_curve
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("tmpcadir", "mock_tasks")
+def test_discouraged_elliptic_curve_from_settings(ca_name: str, settings: Settings) -> None:
+    """Test that the warning is also shown if the curve is configured in the settings."""
+    settings.CA_DEFAULT_ELLIPTIC_CURVE = "secp256r1"
+    init_ca(ca_name, key_type="EC", expected_stderr=elliptic_curve_warning("secp256r1"))
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("tmpcadir", "mock_tasks")
+def test_discouraged_ed25519_key(ca_name: str) -> None:
+    """Test that Ed25519 keys show a warning, but still work."""
+    ca = init_ca(ca_name, key_type="Ed25519", expected_stderr=ED25519_WARNING)
+    assert ca.key_type == "Ed25519"
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("tmpcadir", "mock_tasks")
+@pytest.mark.parametrize(
+    "kwargs",
+    (
+        {"key_type": "RSA"},
+        {"key_type": "Ed448"},
+        {"key_type": "EC"},
+        {"key_type": "EC", "elliptic_curve": "secp384r1"},
+        {"key_type": "EC", "elliptic_curve": "secp521r1"},
+    ),
+)
+def test_no_warning_for_recommended_keys(ca_name: str, kwargs: dict[str, str]) -> None:
+    """Test that no warning is shown for other keys."""
+    init_ca(ca_name, expected_stderr="", **kwargs)

@@ -132,7 +132,8 @@ Discouraged curves
 Do not use elliptic curves smaller than 384 bits, such as ``secp256r1`` (also called P-256), or ``Ed25519``
 keys for new certificate authorities. NIST `deprecated them in December 2026
 <https://csrc.nist.gov/News/2026/accelerating-cryptographic-algorithm-transition>`_ and will disallow their use
-after 2027, with some exceptions such as verifying existing signatures.
+after 2027, with some exceptions such as verifying existing signatures. :command:`manage.py init_ca` shows a
+warning if you use such a key.
 
 Use ``secp384r1`` (the default for ``EC`` keys) or ``RSA`` instead. Neither is secure against attacks by
 quantum computers, so consider them an interim solution until your clients support :ref:`ML-DSA keys

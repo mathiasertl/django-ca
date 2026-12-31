@@ -18,6 +18,7 @@
 
 from collections.abc import Iterable
 from datetime import UTC, datetime, timedelta
+from typing import cast
 
 from pydantic import BaseModel, ValidationError
 
@@ -47,6 +48,7 @@ from django_ca.typehints import (
     ArgumentGroup,
     CertificateExtension,
     CertificateExtensionType,
+    EllipticCurveName,
     ParsableKeyType,
     SignatureHashAlgorithm,
 )
@@ -286,6 +288,22 @@ class Command(
         extension = x509.Extension(oid=value.oid, critical=critical, value=value)
         # TYPEHINT NOTE: list has Extension[A] | Extension[B], but value has Extension[A | B].
         extensions.append(extension)  # type: ignore[arg-type]
+
+    def warn_discouraged_key(self, key_type: ParsableKeyType, elliptic_curve: str | None) -> None:
+        """Show a warning if the private key uses a discouraged elliptic curve."""
+        recommendation = "are deprecated by NIST, consider using an EC key with secp384r1."
+        if key_type == "Ed25519":
+            self.stderr.write(f"Warning: Ed25519 keys {recommendation}")
+        elif key_type == "EC":
+            if elliptic_curve is None:
+                elliptic_curve = model_settings.CA_DEFAULT_ELLIPTIC_CURVE
+
+            # Key backends may support curves that are not known to django-ca.
+            curve = constants.ELLIPTIC_CURVE_TYPES.get(cast(EllipticCurveName, elliptic_curve))
+            if curve is not None and curve().key_size < 384:
+                self.stderr.write(
+                    f"Warning: {elliptic_curve}: Elliptic curves smaller than 384 bits {recommendation}"
+                )
 
     def handle(  # pylint: disable=too-many-locals  # noqa: PLR0912,PLR0913,PLR0915,PLR0917
         self,
@@ -543,6 +561,8 @@ class Command(
             sign_issuer_alternative_name_ext = x509.Extension(
                 oid=ExtensionOID.ISSUER_ALTERNATIVE_NAME, critical=False, value=sign_issuer_alternative_name
             )
+
+        self.warn_discouraged_key(key_type, elliptic_curve)
 
         try:
             ca = CertificateAuthority.objects.init(
