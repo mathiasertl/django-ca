@@ -87,6 +87,9 @@ Python API
 
 * :func:`django_ca.managers.CertificateAuthorityManager.init`: The `acme_enabled`, `acme_registration` and
   `acme_requires_contact` parameters now support and default to `None`, preserving the models default.
+* :class:`~django_ca.key_backends.OCSPKeyBackend`: Add `supported_key_types` to define the key types supported
+  by an OCSP key backend. Custom backends that do not define it are assumed to support all key types (see
+  `#333 <https://github.com/mathiasertl/django-ca/issues/333>`_).
 
 *****
 Views

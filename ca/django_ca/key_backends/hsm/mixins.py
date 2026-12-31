@@ -30,7 +30,11 @@ from django_ca.key_backends.hsm.keys import (
     PKCS11RSAPrivateKey,
 )
 from django_ca.key_backends.hsm.session import SessionPool
+from django_ca.key_backends.hsm.typehints import SupportedKeyType
 from django_ca.typehints import EllipticCurveName, ParsableKeyType
+
+#: Key types supported by :py:class:`HSMKeyBackendMixin`, and thus by all HSM key backends.
+SUPPORTED_KEY_TYPES: tuple[SupportedKeyType, ...] = ("RSA", "EC", "Ed25519", "Ed448")
 
 
 class HSMKeyBackendMixin:

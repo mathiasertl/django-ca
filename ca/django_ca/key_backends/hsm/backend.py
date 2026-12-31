@@ -44,7 +44,7 @@ from django_ca.key_backends.hsm.keys import (
     PKCS11PrivateKeyTypes,
     PKCS11RSAPrivateKey,
 )
-from django_ca.key_backends.hsm.mixins import HSMKeyBackendMixin
+from django_ca.key_backends.hsm.mixins import SUPPORTED_KEY_TYPES, HSMKeyBackendMixin
 from django_ca.key_backends.hsm.models import (
     HSMCreatePrivateKeyOptions,
     HSMStorePrivateKeyOptions,
@@ -80,7 +80,7 @@ class HSMBackend(
     )
     use_model = HSMUsePrivateKeyOptions
 
-    supported_key_types: tuple[SupportedKeyType, ...] = ("RSA", "EC", "Ed25519", "Ed448")
+    supported_key_types: tuple[SupportedKeyType, ...] = SUPPORTED_KEY_TYPES
     supported_hash_algorithms: tuple[SignatureHashAlgorithmName, ...] = (
         "SHA-224",
         "SHA-256",

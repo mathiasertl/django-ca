@@ -32,7 +32,8 @@ from django_ca.key_backends.hsm.keys import (
     PKCS11PrivateKeyTypes,
     PKCS11RSAPrivateKey,
 )
-from django_ca.key_backends.hsm.mixins import HSMKeyBackendMixin
+from django_ca.key_backends.hsm.mixins import SUPPORTED_KEY_TYPES, HSMKeyBackendMixin
+from django_ca.key_backends.hsm.typehints import SupportedKeyType
 from django_ca.typehints import ParsableKeyType, SignatureHashAlgorithm
 from django_ca.utils import int_to_hex
 
@@ -47,6 +48,8 @@ class HSMOCSPBackend(HSMKeyBackendMixin, OCSPKeyBackend):
     storage_alias: str
     path: str
     encrypt_private_key: bool
+
+    supported_key_types: tuple[SupportedKeyType, ...] = SUPPORTED_KEY_TYPES
 
     @contextmanager
     def session(self, rw: bool = False) -> Iterator[Session]:  # type: ignore[override]

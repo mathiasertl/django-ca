@@ -401,6 +401,11 @@ class KeyBackend(
 class OCSPKeyBackend(KeyBackendBase):
     """Base class for all OCSP key storage backends."""
 
+    #: Private key types supported by the OCSP key backend. OCSP responder keys always have the same type as
+    #: the key of the certificate authority, so a backend can only be used for certificate authorities with
+    #: one of the named key types. The default is to support all key types.
+    supported_key_types: tuple[str, ...] = constants.PARSABLE_KEY_TYPES
+
     @abc.abstractmethod
     def create_private_key(
         self,

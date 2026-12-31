@@ -19,8 +19,8 @@ from unittest.mock import patch
 import pytest
 from pytest_django.fixtures import Settings
 
-from django_ca.constants import DEFAULT_KEY_BACKEND_KEY
-from django_ca.key_backends import KeyBackend, key_backends
+from django_ca.constants import DEFAULT_KEY_BACKEND_KEY, PARSABLE_KEY_TYPES
+from django_ca.key_backends import KeyBackend, OCSPKeyBackend, key_backends, ocsp_key_backends
 from django_ca.models import CertificateAuthority
 from django_ca.tests.base.assertions import assert_improperly_configured
 from django_ca.tests.base.utils import DummyBackend, DummyModel
@@ -136,3 +136,25 @@ def test_sign_data_not_implemented(settings: Settings, root: CertificateAuthorit
 
     with pytest.raises(NotImplementedError, match=r"^This backend does not support signing data\.$"):
         key_backends[DEFAULT_KEY_BACKEND_KEY].sign_data(root, DummyModel(), b"")
+
+
+@pytest.mark.parametrize(
+    ("alias", "expected"),
+    (
+        ("default", PARSABLE_KEY_TYPES),
+        ("db", PARSABLE_KEY_TYPES),
+        ("hsm", ("RSA", "EC", "Ed25519", "Ed448")),
+    ),
+)
+def test_ocsp_key_backends_supported_key_types(alias: str, expected: tuple[str, ...]) -> None:
+    """Test the key types supported by the OCSP key backends included in the project."""
+    assert ocsp_key_backends[alias].supported_key_types == expected
+
+
+def test_ocsp_key_backend_supported_key_types_default() -> None:
+    """Test that custom OCSP key backends that do not define supported key types support all of them."""
+
+    class CustomOCSPKeyBackend(OCSPKeyBackend):  # pylint: disable=abstract-method
+        """Custom backend that does not define any supported key types."""
+
+    assert CustomOCSPKeyBackend.supported_key_types == PARSABLE_KEY_TYPES
