@@ -223,8 +223,9 @@ class CertDownloadTestCase(CertificateModelAdminTestCaseMixin, TestCase):
 
     def test_not_found(self) -> None:
         """Try downloading a certificate that does not exist."""
-        url = reverse("admin:django_ca_certificate_download", kwargs={"pk": "123"})
-        response = self.client.get(f"{url}?format=DER")
+        url = self.get_url(self.cert)
+        self.cert.delete()  # guarantees that the primary key does not exist
+        response = self.client.get(url, {"format": "DER"})
         assert response.status_code == HTTPStatus.NOT_FOUND
 
     def test_bad_format(self) -> None:

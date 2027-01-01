@@ -250,8 +250,10 @@ class AdminChangeActionTestCaseMixin[DjangoCAModelTypeVar: DjangoCAModel](
 
     def test_unknown_object(self) -> None:
         """Test an unknown object (get_change_actions() fetches object, so it should work)."""
+        url = self.cert.admin_change_url
+        self.cert.delete()  # guarantees that the primary key does not exist
         with self.mockSignals(False, False):
-            response = self.client.get(self.model(pk=1234).admin_change_url)
+            response = self.client.get(url)
         self.assertRedirects(response, "/admin/")
 
 
