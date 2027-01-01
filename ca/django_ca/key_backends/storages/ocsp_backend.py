@@ -58,8 +58,9 @@ class StoragesOCSPBackend(CryptographyOCSPKeyBackend):
         key_size: int | None,
         elliptic_curve: ec.EllipticCurve | None,
     ) -> x509.CertificateSigningRequest:
-        # Generate the private key.
-        private_key = generate_private_key(key_size, key_type, elliptic_curve)
+        # Generate the private key. The key size is based on the key of the CA, which might be imported or
+        # predate the current value of CA_MIN_KEY_SIZE, so it must not be validated here.
+        private_key = generate_private_key(key_size, key_type, elliptic_curve, validate_key_size=False)
 
         if self.encrypt_private_key is True:
             random_password = os.urandom(32)

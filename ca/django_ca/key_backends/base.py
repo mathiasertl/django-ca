@@ -417,6 +417,10 @@ class OCSPKeyBackend(KeyBackendBase):
 
         This method is responsible for creating the private key, storing it, and saving info to
         ca.ocsp_key_backend_options so it can be signed. You're not responsible for the public key at all.
+
+        The `key_size` is usually the key size of the CA and may be smaller than
+        :ref:`settings-ca-min-key-size`, as the minimum only applies to new CAs. If you use
+        :py:func:`~django_ca.utils.generate_private_key`, pass ``validate_key_size=False``.
         """
 
     def get_csr_algorithm(self, key_type: ParsableKeyType) -> SignatureHashAlgorithm | None:

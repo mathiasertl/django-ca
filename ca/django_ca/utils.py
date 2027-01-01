@@ -463,6 +463,8 @@ def generate_private_key(
     key_size: int | None,
     key_type: typing.Literal["DSA"],
     elliptic_curve: ec.EllipticCurve | None,
+    *,
+    validate_key_size: bool = ...,
 ) -> constants.DSAPrivateKey: ...
 
 
@@ -471,6 +473,8 @@ def generate_private_key(
     key_size: int | None,
     key_type: typing.Literal["RSA"],
     elliptic_curve: ec.EllipticCurve | None,
+    *,
+    validate_key_size: bool = ...,
 ) -> rsa.RSAPrivateKey: ...
 
 
@@ -479,6 +483,8 @@ def generate_private_key(
     key_size: int | None,
     key_type: typing.Literal["EC"],
     elliptic_curve: ec.EllipticCurve | None,
+    *,
+    validate_key_size: bool = ...,
 ) -> ec.EllipticCurvePrivateKey: ...
 
 
@@ -487,6 +493,8 @@ def generate_private_key(
     key_size: int | None,
     key_type: typing.Literal["Ed25519"],
     elliptic_curve: ec.EllipticCurve | None,
+    *,
+    validate_key_size: bool = ...,
 ) -> ed25519.Ed25519PrivateKey: ...
 
 
@@ -495,6 +503,8 @@ def generate_private_key(
     key_size: int | None,
     key_type: typing.Literal["Ed448"],
     elliptic_curve: ec.EllipticCurve | None,
+    *,
+    validate_key_size: bool = ...,
 ) -> ed448.Ed448PrivateKey: ...
 
 
@@ -503,6 +513,8 @@ def generate_private_key(
     key_size: int | None,
     key_type: MLDSAKeyType,
     elliptic_curve: ec.EllipticCurve | None,
+    *,
+    validate_key_size: bool = ...,
 ) -> mldsa.MLDSA44PrivateKey | mldsa.MLDSA65PrivateKey | mldsa.MLDSA87PrivateKey: ...
 
 
@@ -510,11 +522,16 @@ def generate_private_key(
     key_size: int | None,
     key_type: ParsableKeyType,
     elliptic_curve: ec.EllipticCurve | None,
+    *,
+    validate_key_size: bool = True,
 ) -> CertificateIssuerPrivateKeyTypes:
     """Generate a private key.
 
-    This function assumes that you called :py:func:`~django_ca.utils.validate_private_key_parameters` on the
-    input values and does not do any sanity checks on its own.
+    Parameters are validated using :py:func:`~django_ca.utils.validate_private_key_parameters`.
+
+    .. versionchanged:: 4.0.0
+
+       The `validate_key_size` parameter was added.
 
     Parameters
     ----------
@@ -525,6 +542,10 @@ def generate_private_key(
     elliptic_curve : :py:class:`~cg:cryptography.hazmat.primitives.asymmetric.ec.EllipticCurve`
         An elliptic curve to use for EC keys. This parameter is ignored if ``key_type`` is not ``"EC"``.
         Defaults to the :ref:`CA_DEFAULT_ELLIPTIC_CURVE <settings-ca-default-elliptic-curve>`.
+    validate_key_size : bool, optional
+        Set to ``False`` to skip validating the size of RSA and DSA keys, including the minimum set by
+        :ref:`settings-ca-min-key-size`. Only use this if the size is derived from an existing certificate
+        authority, e.g. for OCSP responder keys. Limits enforced by cryptography still apply.
 
     Returns
     -------
@@ -534,10 +555,12 @@ def generate_private_key(
     # NOTE: validate_private_key_parameters() is repetitively moved into the if statements so that mypy
     #   detects the right types.
     if key_type == "DSA":
-        key_size, elliptic_curve = validate_private_key_parameters(key_type, key_size, elliptic_curve)
+        if validate_key_size or key_size is None:
+            key_size, elliptic_curve = validate_private_key_parameters(key_type, key_size, elliptic_curve)
         return dsa.generate_private_key(key_size=key_size)
     if key_type == "RSA":
-        key_size, elliptic_curve = validate_private_key_parameters(key_type, key_size, elliptic_curve)
+        if validate_key_size or key_size is None:
+            key_size, elliptic_curve = validate_private_key_parameters(key_type, key_size, elliptic_curve)
         return rsa.generate_private_key(public_exponent=65537, key_size=key_size)
     if key_type == "EC":
         key_size, elliptic_curve = validate_private_key_parameters(key_type, key_size, elliptic_curve)

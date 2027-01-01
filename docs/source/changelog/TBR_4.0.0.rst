@@ -6,8 +6,8 @@
 Settings
 ********
 
-* :ref:`settings-ca-default-key-size` and :ref:`settings-ca-min-key-size` now accept any multiple of 1024, e.g.
-  ``3072``. Previously, the values had to be a power of two (see `#338
+* :ref:`settings-ca-default-key-size` and :ref:`settings-ca-min-key-size` now accept any multiple of 1024,
+  e.g. ``3072``. Previously, the values had to be a power of two (see `#338
   <https://github.com/mathiasertl/django-ca/issues/338>`_).
 
 ******
@@ -24,7 +24,9 @@ ACMEv2
 OCSP and CRLs
 *************
 
-No changes yet.
+* Key size limits such as :ref:`settings-ca-min-key-size` no longer apply when generating OCSP responder keys,
+  as they use the key size of the certificate authority. Previously, generating keys failed for CAs with a key
+  smaller than the minimum (see `#338 <https://github.com/mathiasertl/django-ca/issues/338>`_).
 
 ********
 REST API
@@ -62,10 +64,14 @@ Python API
 * Add :py:func:`~django_ca.pydantic.validators.key_size_validator` and
   :py:data:`~django_ca.pydantic.type_aliases.KeySizeInt` to validate the size of RSA and DSA keys. They accept
   any positive multiple of 1024 (see `#338 <https://github.com/mathiasertl/django-ca/issues/338>`_).
-* :py:func:`~django_ca.utils.validate_private_key_parameters`, :py:func:`~django_ca.utils.generate_private_key`
-  and the options for creating private keys now accept RSA and DSA key sizes that are a multiple of 1024, e.g.
-  ``3072``. Previously, key sizes had to be a power of two (see `#338
-  <https://github.com/mathiasertl/django-ca/issues/338>`_).
+* :py:func:`~django_ca.utils.validate_private_key_parameters`,
+  :py:func:`~django_ca.utils.generate_private_key` and the options for creating private keys now accept RSA
+  and DSA key sizes that are a multiple of 1024, e.g. ``3072``. Previously, key sizes had to be a power of two
+  (see `#338 <https://github.com/mathiasertl/django-ca/issues/338>`_).
+* :py:func:`~django_ca.utils.generate_private_key`: Add the `validate_key_size` parameter to skip validating
+  the key size. Custom OCSP key backends that use this function should pass ``validate_key_size=False``, as
+  generating OCSP keys otherwise fails for CAs with a key smaller than :ref:`settings-ca-min-key-size` (see
+  `#338 <https://github.com/mathiasertl/django-ca/issues/338>`_).
 * **BACKWARDS INCOMPATIBLE:** ``django_ca.pydantic.validators.is_power_two_validator`` and
   ``django_ca.pydantic.type_aliases.PowerOfTwoInt`` were removed. Use
   :py:func:`~django_ca.pydantic.validators.key_size_validator` and

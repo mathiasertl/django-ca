@@ -105,6 +105,18 @@ class GeneratePrivateKeyTestCase(TestCase):
         assert isinstance(key, dsa.DSAPrivateKey)
         assert key.key_size == model_settings.CA_DEFAULT_KEY_SIZE
 
+    def test_validate_key_size(self) -> None:
+        """Test that the key size is validated by default, and that validation can be disabled."""
+        with pytest.raises(ValueError, match=r"^1024: Key size must be least 2048 bits$"):
+            generate_private_key(1024, "RSA", None)
+        with pytest.raises(ValueError, match=r"^2056: Key size must be a positive multiple of 1024$"):
+            generate_private_key(2056, "RSA", None)
+        assert generate_private_key(2056, "RSA", None, validate_key_size=False).key_size == 2056
+
+        # The default key size is used even if validation is disabled
+        key = generate_private_key(None, "RSA", None, validate_key_size=False)
+        assert key.key_size == model_settings.CA_DEFAULT_KEY_SIZE
+
     def test_invalid_type(self) -> None:
         """Test passing an invalid key type."""
         with pytest.raises(ValueError, match=r"^FOO: Unknown key type\.$"):

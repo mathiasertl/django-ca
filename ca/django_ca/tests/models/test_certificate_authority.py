@@ -310,6 +310,25 @@ def test_generate_ocsp_responder_certificate(usable_root: CertificateAuthority) 
         assert key.key_size == root_public_key.key_size
 
 
+@pytest.mark.parametrize("ocsp_key_backend", ("default", "db"))
+@pytest.mark.parametrize("ca_name", ("root", "dsa"))
+def test_generate_ocsp_key_with_ca_smaller_than_min_key_size(
+    request: pytest.FixtureRequest, settings: Settings, ca_name: str, ocsp_key_backend: str
+) -> None:
+    """Test renewing OCSP keys for CAs with a key size smaller than ``CA_MIN_KEY_SIZE``."""
+    ca: CertificateAuthority = request.getfixturevalue(f"usable_{ca_name}")
+    ca.ocsp_key_backend_alias = ocsp_key_backend
+    assert ca.generate_ocsp_key(KEY_BACKEND_OPTIONS) is not None
+
+    settings.CA_DEFAULT_KEY_SIZE = 4096
+    settings.CA_MIN_KEY_SIZE = 3072
+    cert = ca.generate_ocsp_key(KEY_BACKEND_OPTIONS, force=True)
+    assert cert is not None
+    public_key = cert.pub.loaded.public_key()
+    assert isinstance(public_key, rsa.RSAPublicKey | dsa.DSAPublicKey)
+    assert public_key.key_size == 2048
+
+
 def test_regenerate_ocsp_responder_certificate(usable_root: CertificateAuthority) -> None:
     """Test regenerating an OCSP responder certificate that is due to expire soon."""
     with freeze_time(TIMESTAMPS["everything_valid"]) as frozen_time:
