@@ -20,7 +20,7 @@ import typing
 from collections.abc import Iterable
 from datetime import UTC, datetime
 from ipaddress import ip_address, ip_network
-from typing import Any, Union, get_args, get_origin
+from typing import TYPE_CHECKING, Any, Optional, Union, get_args, get_origin
 
 import idna
 
@@ -45,6 +45,9 @@ from django_ca.pydantic.validators import (
     url_validator,
 )
 from django_ca.typehints import EncodingNames, MLDSAKeyType, ParsableKeyType, SignatureHashAlgorithm
+
+if TYPE_CHECKING:
+    from django_ca.models import CertificateAuthority
 
 #: Regular expression to match general names.
 GENERAL_NAME_RE = re.compile("^(email|URI|IP|DNS|RID|dirName|otherName):(.*)", flags=re.IGNORECASE)
@@ -455,6 +458,43 @@ def validate_public_key_parameters(
             raise ValueError(f"{key_type}: algorithm must be an instance of hashes.HashAlgorithm.")
     elif algorithm is not None:  # other key types do not allow hash algorithms
         raise ValueError(f"{key_type} keys do not allow an algorithm for signing.")
+    return algorithm
+
+
+def get_signature_hash_algorithm(
+    key_type: ParsableKeyType,
+    algorithm: SignatureHashAlgorithm | None,
+    parent: Optional["CertificateAuthority"],
+) -> SignatureHashAlgorithm | None:
+    """Validate `algorithm` or get the default for signing the certificate of a new certificate authority.
+
+    The algorithm depends on the key used for signing (RFC 5280, section 4.1.1.2). This is the key of the
+    parent, or the new key (of type `key_type`) for root certificate authorities.
+    """
+    if key_type not in constants.PARSABLE_KEY_TYPES:
+        raise ValueError(f"{key_type}: Unknown key type")
+
+    signer_key_type = key_type
+    if parent is not None:
+        signer_key_type = parent.key_type
+        if algorithm is None:
+            algorithm = parent.default_signing_algorithm
+
+            # Do not use insecure legacy algorithms (e.g. SHA-1) of imported certificate authorities
+            if type(algorithm) not in constants.SIGNATURE_HASH_ALGORITHM_NAMES:
+                algorithm = None
+
+    algorithm = validate_public_key_parameters(signer_key_type, algorithm)
+
+    # cryptography can sign certificates using DSA with SHA-384 and SHA-512, but is not able to determine
+    # the algorithm of or verify such certificates. SHA-3 is not supported at all.
+    if (
+        signer_key_type == "DSA"
+        and algorithm is not None
+        and not isinstance(algorithm, hashes.SHA224 | hashes.SHA256)
+    ):
+        name = constants.SIGNATURE_HASH_ALGORITHM_NAMES[type(algorithm)]
+        raise ValueError(f"{name}: Algorithm not supported for signing with DSA keys.")
     return algorithm
 
 

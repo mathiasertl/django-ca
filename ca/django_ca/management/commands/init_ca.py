@@ -52,7 +52,7 @@ from django_ca.typehints import (
     ParsableKeyType,
     SignatureHashAlgorithm,
 )
-from django_ca.utils import format_general_name, parse_general_name
+from django_ca.utils import format_general_name, get_signature_hash_algorithm, parse_general_name
 
 
 class Command(
@@ -200,7 +200,9 @@ class Command(
             help="CA certificate expires in DAYS days (default: %(default)s).",
         )
         self.add_algorithm(
-            general_group, default_text=f"{default} for RSA/EC keys, {dsa_default} for DSA keys"
+            general_group,
+            default_text=f"algorithm of the parent for intermediate CAs, {default} for RSA/EC keys and "
+            f"{dsa_default} for DSA keys otherwise",
         )
 
         self.add_create_private_key_arguments(parser)
@@ -400,8 +402,13 @@ class Command(
                 key_type, key_size, elliptic_curve=elliptic_curve, options=options
             )
 
-            # Make sure that the selected signature hash algorithm works for the selected backend.
-            algorithm = key_backend.validate_signature_hash_algorithm(key_type, algorithm)
+            # Make sure that the signature hash algorithm works for the key and backend used for signing. This
+            # is the key of the parent CA (if any), not the key of the new CA.
+            algorithm = get_signature_hash_algorithm(key_type, algorithm, parent)
+            if parent is None:
+                algorithm = key_backend.validate_signature_hash_algorithm(key_type, algorithm)
+            else:
+                algorithm = parent.key_backend.validate_signature_hash_algorithm(parent.key_type, algorithm)
 
             # If there is a parent CA, test if we can use it (here) to sign certificates. The most common case
             # where this happens is if the key is stored on the filesystem, but only accessible to the Celery

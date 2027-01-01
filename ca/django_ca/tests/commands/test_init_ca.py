@@ -1611,6 +1611,124 @@ def test_mldsa_with_intermediate_ca() -> None:
 
 
 @pytest.mark.django_db
+@pytest.mark.usefixtures("tmpcadir")
+@pytest.mark.freeze_time(TIMESTAMPS["everything_valid"])  # otherwise CRLs might have rounding errors
+@pytest.mark.parametrize(
+    ("parent_key_type", "parent_algorithm", "key_type", "algorithm", "expected"),
+    (
+        # The parent uses an algorithm, but the child does not
+        ("RSA", None, "Ed448", None, hashes.SHA512()),
+        ("RSA", hashes.SHA256(), "ML-DSA-65", None, hashes.SHA256()),
+        ("EC", None, "Ed25519", None, hashes.SHA512()),
+        ("DSA", None, "ML-DSA-65", None, hashes.SHA256()),
+        ("RSA", None, "Ed448", hashes.SHA384(), hashes.SHA384()),
+        ("EC", None, "ML-DSA-65", hashes.SHA3_256(), hashes.SHA3_256()),
+        # The child uses an algorithm, but the parent does not
+        ("Ed448", None, "RSA", None, None),
+        ("Ed25519", None, "EC", None, None),
+        ("ML-DSA-65", None, "RSA", None, None),
+        ("ML-DSA-65", None, "DSA", None, None),
+        # Both use an algorithm, the default is inherited from the parent
+        ("RSA", hashes.SHA256(), "RSA", None, hashes.SHA256()),
+        ("RSA", hashes.SHA256(), "EC", None, hashes.SHA256()),
+        ("RSA", hashes.SHA256(), "RSA", hashes.SHA384(), hashes.SHA384()),
+        ("RSA", None, "DSA", None, hashes.SHA512()),
+        ("DSA", None, "RSA", None, hashes.SHA256()),
+        ("DSA", hashes.SHA224(), "EC", None, hashes.SHA224()),
+        ("DSA", None, "RSA", hashes.SHA224(), hashes.SHA224()),
+    ),
+)
+def test_intermediate_ca_with_mixed_key_types(
+    parent_key_type: ParsableKeyType,
+    parent_algorithm: SignatureHashAlgorithm | None,
+    key_type: ParsableKeyType,
+    algorithm: SignatureHashAlgorithm | None,
+    expected: SignatureHashAlgorithm | None,
+) -> None:
+    """Test that the key of the parent determines the algorithm for signing an intermediate CA."""
+    parent = init_ca(
+        "parent",
+        expected_stderr=ED25519_WARNING if parent_key_type == "Ed25519" else "",
+        key_type=parent_key_type,
+        path_length=1,
+        algorithm=parent_algorithm,
+    )
+    ca = init_ca(
+        "child",
+        expected_stderr=ED25519_WARNING if key_type == "Ed25519" else "",
+        key_type=key_type,
+        parent=parent,
+        algorithm=algorithm,
+    )
+    assert ca.parent == parent
+    assert ca.key_type == key_type
+    assert ca.algorithm == expected
+    assert_signature([parent], ca)
+    assert_authority_key_identifier(parent, ca)
+
+    # Test that the new CA is usable
+    assert_crls(ca)
+    assert_ocsp_responder_certificate(ca)
+    csr = CERT_DATA["root-cert"]["csr"]["parsed"]
+    options = StoragesUsePrivateKeyOptions(password=None)
+    cert = Certificate.objects.create_cert(ca, options, csr, subject=x509.Name([cn("cert.example.com")]))
+    assert_signature([parent, ca], cert)
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("tmpcadir")
+@pytest.mark.parametrize("parent_key_type", ("Ed448", "ML-DSA-65"))
+def test_algorithm_with_parent_that_does_not_use_an_algorithm(parent_key_type: str) -> None:
+    """Test passing an algorithm that is valid for the new key, but not for the key of the parent."""
+    parent = init_ca("parent", key_type=parent_key_type, path_length=1)
+    msg = rf"^{parent_key_type} keys do not allow an algorithm for signing\.$"
+    with assert_command_error(msg), assert_create_ca_signals(False, False):
+        init_ca("child", key_type="RSA", parent=parent, algorithm=hashes.SHA256())
+    assert CertificateAuthority.objects.get() == parent
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("algorithm", "name"),
+    ((hashes.SHA384(), "SHA-384"), (hashes.SHA512(), "SHA-512"), (hashes.SHA3_256(), "SHA3/256")),
+)
+def test_dsa_with_unsupported_algorithm(tmpcadir: Path, algorithm: SignatureHashAlgorithm, name: str) -> None:
+    """Test algorithms that cannot be used when signing with a DSA key."""
+    msg = rf"^{name}: Algorithm not supported for signing with DSA keys\.$"
+    with assert_command_error(msg), assert_create_ca_signals(False, False):
+        init_ca("parent", key_type="DSA", algorithm=algorithm)
+    assert not CertificateAuthority.objects.exists()
+    assert not list(tmpcadir.glob("**/*.key"))
+
+    parent = init_ca("parent", key_type="DSA", path_length=1)
+    keys = list(tmpcadir.glob("**/*.key"))
+    with assert_command_error(msg), assert_create_ca_signals(False, False):
+        init_ca("child", key_type="RSA", parent=parent, algorithm=algorithm)
+    assert CertificateAuthority.objects.get() == parent
+    assert list(tmpcadir.glob("**/*.key")) == keys  # no private key was generated
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("tmpcadir")
+def test_algorithm_is_validated_by_backend_of_parent() -> None:
+    """Test that the key backend of the parent (and not of the new CA) has to support the algorithm."""
+    parent = init_ca("parent", key_type="EC", path_length=1, key_backend=key_backends["db"])
+
+    with (
+        patch.object(DBBackend, "supported_hash_algorithms", ("SHA-256",)),
+        assert_command_error(r"^SHA-384: Algorithm not supported by db key backend\.$"),
+        assert_create_ca_signals(False, False),
+    ):
+        init_ca("child", key_type="EC", parent=parent, algorithm=hashes.SHA384())
+
+    with patch.object(StoragesBackend, "supported_hash_algorithms", ("SHA-256",)):
+        ca = init_ca("child", key_type="EC", parent=parent, algorithm=hashes.SHA384())
+    assert ca.key_backend_alias == "default"
+    assert ca.algorithm == hashes.SHA384()
+    assert_signature([parent], ca)
+
+
+@pytest.mark.django_db
 def test_mldsa_with_disallowed_key_usage(ca_name: str, tmpcadir: Path) -> None:
     """Test that no private key is generated if the key usage is not allowed."""
     usage = key_usage(key_cert_sign=True, key_encipherment=True).value

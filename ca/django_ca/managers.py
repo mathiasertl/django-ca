@@ -51,7 +51,7 @@ from django_ca.typehints import (
     ParsableKeyType,
     SignatureHashAlgorithm,
 )
-from django_ca.utils import int_to_hex, validate_hostname, validate_public_key_parameters
+from django_ca.utils import get_signature_hash_algorithm, int_to_hex, validate_hostname
 
 # https://mypy.readthedocs.io/en/latest/runtime_troubles.html
 if typing.TYPE_CHECKING:
@@ -312,10 +312,13 @@ class CertificateAuthorityManager(
         not_after : datetime
             When this certificate authority will expire.
         algorithm : :py:class:`~cg:cryptography.hazmat.primitives.hashes.HashAlgorithm`, optional
-            Hash algorithm used when signing the certificate, defaults to
-            :ref:`settings-ca-default-signature-hash-algorithm` for RSA/EC keys, and
-            :ref:`settings-ca-default-dsa-signature-hash-algorithm` for DSA keys. Passing an algorithm for
-            Ed448/Ed25519/ML-DSA keys is an error.
+            Hash algorithm used when signing the certificate. The certificate is signed with the key of
+            `parent` (or the new key if `parent` is not given), so the algorithm must be valid for that key:
+            Passing an algorithm for Ed448/Ed25519/ML-DSA keys is an error, and DSA keys only support SHA-224
+            and SHA-256. The default for intermediate authorities is the
+            :py:attr:`~django_ca.models.CertificateAuthority.default_signing_algorithm` of the parent. The
+            default for root authorities is :ref:`settings-ca-default-signature-hash-algorithm` for RSA/EC
+            keys, and :ref:`settings-ca-default-dsa-signature-hash-algorithm` for DSA keys.
         parent : :py:class:`~django_ca.models.CertificateAuthority`, optional
             Parent certificate authority for the new CA. Passing this value makes the CA an intermediate
             authority. Let unset if this CA will be used for OpenSSH.
@@ -388,7 +391,7 @@ class CertificateAuthorityManager(
                     raise ValueError(f"Cannot add extension of type {type(extension).__name__}")
 
         # NOTE: Already verified by the caller, so this is only for when the Python API is used directly.
-        algorithm = validate_public_key_parameters(key_type, algorithm)
+        algorithm = get_signature_hash_algorithm(key_type, algorithm, parent)
 
         if not isinstance(not_after, datetime):
             raise TypeError(f"{not_after}: not_after must be a datetime.")

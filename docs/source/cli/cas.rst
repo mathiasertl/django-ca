@@ -165,7 +165,9 @@ The hash algorithm used for signing the public key can be configured using the `
 For root certificate authorities, the default is configured via the
 :ref:`settings-ca-default-signature-hash-algorithm` setting for RSA and Elliptic Curve (EC) keys, and via the
 :ref:`settings-ca-default-dsa-signature-hash-algorithm` setting for DSA keys. Intermediate certificate
-authorities will use the same hash algorithm as their parent by default.
+authorities will use the same hash algorithm as their parent by default. If the parent was signed with an
+insecure algorithm (e.g. SHA-1) or by a different kind of key, the above settings are used for the key of the
+parent.
 
 The supported signature hash algorithms are the hash algorithms defined by
 :py:attr:`~django_ca.typehints.SignatureHashAlgorithmName`. For example, to use SHA-384 as signature hash
@@ -175,8 +177,10 @@ algorithm:
 
    $ python manage.py init_ca --algorithm=SHA-384 ...
 
-Ed448, Ed25519 and ML-DSA keys do not use a signature hash algorithm and an error will be raised if you pass
-the ``--algorithm`` option with these key types.
+The certificate of an intermediate certificate authority is signed with the key of its parent, so the
+algorithm must be valid for the key of the parent, regardless of the type of the new key. Ed448, Ed25519 and
+ML-DSA keys do not use a signature hash algorithm and an error will be raised if you pass the ``--algorithm``
+option when signing with such a key. DSA keys only support SHA-224 and SHA-256.
 
 CRL URLs
 ========

@@ -366,8 +366,8 @@ class KeyBackend[
         """Give a backend the opportunity to check the signature hash algorithm or return the default value.
 
         The `algorithm` is the one selected by the user, or ``None`` if no algorithm was selected. The
-        `default` reflects the signature algorithm of a signing certificate authority and is ``None`` only
-        when creating a root certificate authority.
+        `default` is the default signing algorithm of the certificate authority when signing certificates or
+        CRLs, and ``None`` when creating a new certificate authority.
 
         Any backend implementation should raise ``ValueError`` if it wants to veto a particular combination of
         key type and algorithm.

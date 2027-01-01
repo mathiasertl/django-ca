@@ -16,6 +16,8 @@
 import argparse
 from unittest.mock import patch
 
+from cryptography.hazmat.primitives import hashes
+
 import pytest
 from pytest_django.fixtures import Settings
 
@@ -24,6 +26,7 @@ from django_ca.key_backends import KeyBackend, OCSPKeyBackend, key_backends, ocs
 from django_ca.models import CertificateAuthority
 from django_ca.tests.base.assertions import assert_improperly_configured
 from django_ca.tests.base.utils import DummyBackend, DummyModel
+from django_ca.typehints import ParsableKeyType, SignatureHashAlgorithm
 
 pytestmark = pytest.mark.usefixtures("clean_key_backends")  # every test gets clean key backends
 
@@ -158,3 +161,23 @@ def test_ocsp_key_backend_supported_key_types_default() -> None:
         """Custom backend that does not define any supported key types."""
 
     assert CustomOCSPKeyBackend.supported_key_types == PARSABLE_KEY_TYPES
+
+
+@pytest.mark.parametrize(
+    ("key_type", "expected"),
+    (
+        ("RSA", hashes.SHA384()),
+        ("EC", hashes.SHA384()),
+        ("DSA", hashes.SHA224()),
+        ("Ed448", None),
+        ("ML-DSA-65", None),
+    ),
+)
+def test_validate_signature_hash_algorithm_with_default_from_settings(
+    settings: Settings, key_type: ParsableKeyType, expected: SignatureHashAlgorithm | None
+) -> None:
+    """Test that the default comes from the settings if neither an algorithm nor a default is passed."""
+    settings.CA_DEFAULT_SIGNATURE_HASH_ALGORITHM = "SHA-384"
+    settings.CA_DEFAULT_DSA_SIGNATURE_HASH_ALGORITHM = "SHA-224"
+    backend = key_backends[DEFAULT_KEY_BACKEND_KEY]
+    assert backend.validate_signature_hash_algorithm(key_type, None) == expected
