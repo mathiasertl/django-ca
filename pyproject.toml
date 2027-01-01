@@ -581,6 +581,13 @@ max-statements = 60
 # NOTE: Update the following line *after* running `uv lock --upgrade-package uv`
 required-version = ">=0.14"
 default-groups = ["dev", "dist", "docs", "lint", "mypy", "local"]
+# The version is read from git, or from the environment variable when building the Docker image. Without this, uv
+# reuses cached builds of django-ca that have a different version.
+cache-keys = [
+    { file = "pyproject.toml" },
+    { git = { commit = true, tags = true } },
+    { env = "SETUPTOOLS_SCM_PRETEND_VERSION" },
+]
 conflicts = [
     [
         { group = "DjangoLTS" },
