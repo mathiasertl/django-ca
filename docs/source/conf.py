@@ -344,10 +344,9 @@ nitpick_ignore = [
     ("py:class", "lambda"),
     ("py:class", "locals>.<lambda"),
     # TypeVars for classes that make no sense in documenting.
-    ("py:class", "django_ca.pydantic.validators.T"),
-    ("py:class", "django_ca.key_backends.base.CreatePrivateKeyOptionsTypeVar"),
-    ("py:class", "django_ca.key_backends.base.StorePrivateKeyOptionsTypeVar"),
-    ("py:class", "django_ca.key_backends.base.UsePrivateKeyOptionsTypeVar"),
+    ("py:class", "CreatePrivateKeyOptionsTypeVar"),
+    ("py:class", "StorePrivateKeyOptionsTypeVar"),
+    ("py:class", "UsePrivateKeyOptionsTypeVar"),
     ("py:class", "django_ca.typehints.X509CertMixinTypeVar"),
     # Undocumented in Python:
     ("py:class", "argparse._ArgumentGroup"),

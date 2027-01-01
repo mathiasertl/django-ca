@@ -247,7 +247,7 @@ class TestCaseMixin(TestCaseProtocol):
                 yield name, ca
 
 
-class AdminTestCaseMixin(TestCaseMixin, typing.Generic[DjangoCAModelTypeVar]):
+class AdminTestCaseMixin[DjangoCAModelTypeVar: DjangoCAModel](TestCaseMixin):
     """Common mixin for testing admin classes for models."""
 
     model: type[DjangoCAModelTypeVar]

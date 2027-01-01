@@ -21,15 +21,12 @@ import re
 import types
 from collections.abc import Callable
 from pathlib import Path
-from typing import ParamSpec
 
 import yaml
 from termcolor import colored
 
 from devscripts import config, out
 from devscripts.commands import CommandError, DevCommand
-
-CheckFuncSpec = ParamSpec("CheckFuncSpec")
 
 # pylint: enable=no-name-in-module
 
@@ -116,7 +113,7 @@ def simple_diff(what: str, actual: object, expected: object) -> int:
     return err(f"{what}: Have {actual}, expected {expected}.")
 
 
-def check(
+def check[**CheckFuncSpec](
     func: Callable[CheckFuncSpec, int], *args: CheckFuncSpec.args, **kwargs: CheckFuncSpec.kwargs
 ) -> int:
     """Run a given check."""

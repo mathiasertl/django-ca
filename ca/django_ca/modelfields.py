@@ -18,7 +18,7 @@
 
 import abc
 from collections.abc import Sequence
-from typing import TYPE_CHECKING, Any, ClassVar, Generic, TypeVar, cast
+from typing import TYPE_CHECKING, Any, ClassVar, cast
 
 from pydantic import ValidationError as PydanticValidationError
 
@@ -37,12 +37,11 @@ from django_ca.pydantic.extensions import (
     AuthorityInformationAccessModel,
     CertificatePoliciesModel,
     CRLDistributionPointsModel,
-    ExtensionModelTypeVar,
+    ExtensionModel,
     IssuerAlternativeNameModel,
 )
 from django_ca.typehints import (
     JSON,
-    ExtensionTypeTypeVar,
     SerializedNoticeReference,
     SerializedPolicyInformation,
     SerializedPydanticExtension,
@@ -51,32 +50,38 @@ from django_ca.typehints import (
 
 DecodableCertificate = str | bytes | x509.Certificate
 DecodableCertificateSigningRequest = str | bytes | x509.CertificateSigningRequest
-LoadedTypeVar = TypeVar("LoadedTypeVar", x509.CertificateSigningRequest, x509.Certificate)
-DecodableTypeVar = TypeVar("DecodableTypeVar", DecodableCertificate, DecodableCertificateSigningRequest)
-# TYPE NOTE: mypy does not support using generics as bound ("bound=LazyField[DecodableTypeVar, ...]").
+# TYPE NOTE: WrapperTypeVar (see below) is bound to LazyField[Any, Any], as a bound cannot use other type
+#   variables ("LazyField[DecodableTypeVar, ...]").
 #   If we list concrete subclasses instead, typing functions that take DecodableTypeVar and return a
 #   WrapperTypeVar instance becomes difficult, as mypy has no way of knowing that DecodableTypeVar argument
 #   matches the type in required by the constructor of WrapperTypeVar.
-WrapperTypeVar = TypeVar("WrapperTypeVar", bound="LazyField")  # type: ignore[type-arg]
 
 # django-stubs models.Field subclasses generic, so we need  a different base when type checking.
 if TYPE_CHECKING:
     GenericModelField = models.fields.Field[Any, Any]
 
-    class LazyBinaryFieldBase(
+    class LazyBinaryFieldBase[
+        DecodableTypeVar: (DecodableCertificate, DecodableCertificateSigningRequest),
+        WrapperTypeVar: "LazyField[Any, Any]",
+    ](
         models.BinaryField[DecodableTypeVar | WrapperTypeVar, WrapperTypeVar],
-        Generic[DecodableTypeVar, WrapperTypeVar],
     ):
         """Base class for binary fields with generics for type checking."""
 
 else:
     GenericModelField = models.fields.Field
 
-    class LazyBinaryFieldBase(models.BinaryField, Generic[DecodableTypeVar, WrapperTypeVar]):
+    class LazyBinaryFieldBase[
+        DecodableTypeVar: (DecodableCertificate, DecodableCertificateSigningRequest),
+        WrapperTypeVar: "LazyField[Any, Any]",
+    ](models.BinaryField):
         """Generic class for binary fields at runtime."""
 
 
-class LazyField(Generic[LoadedTypeVar, DecodableTypeVar], metaclass=abc.ABCMeta):
+class LazyField[
+    LoadedTypeVar: (x509.CertificateSigningRequest, x509.Certificate),
+    DecodableTypeVar: (DecodableCertificate, DecodableCertificateSigningRequest),
+](metaclass=abc.ABCMeta):
     """Abstract base class for lazy field values.
 
     Subclasses of this class can be used by *binary* fields to load a cryptography value when first accessed.
@@ -175,9 +180,10 @@ class LazyCertificate(LazyField[x509.Certificate, DecodableCertificate]):
         return self._loaded
 
 
-class LazyBinaryField(
-    LazyBinaryFieldBase[DecodableTypeVar, WrapperTypeVar], Generic[DecodableTypeVar, WrapperTypeVar]
-):
+class LazyBinaryField[
+    DecodableTypeVar: (DecodableCertificate, DecodableCertificateSigningRequest),
+    WrapperTypeVar: "LazyField[Any, Any]",
+](LazyBinaryFieldBase[DecodableTypeVar, WrapperTypeVar]):
     """Base class for binary fields that parse the value when first used."""
 
     formfield_class: type[forms.Field]
@@ -274,7 +280,9 @@ class CertificateField(LazyBinaryField[DecodableCertificate, LazyCertificate]):
     wrapper = LazyCertificate
 
 
-class ExtensionField(models.JSONField, Generic[ExtensionTypeTypeVar, ExtensionModelTypeVar]):
+class ExtensionField[ExtensionTypeTypeVar: x509.ExtensionType, ExtensionModelTypeVar: ExtensionModel[Any]](
+    models.JSONField
+):
     """Base class for fields storing a `x509.Extension` class.
 
     Since the docs are a bit confusing, here is how the methods are called in some scenarios
@@ -349,6 +357,8 @@ class ExtensionField(models.JSONField, Generic[ExtensionTypeTypeVar, ExtensionMo
         if value is None:
             return value
 
+        # PYLINT NOTE: pylint does not find the base class of classes using type parameters.
+        # pylint: disable-next=no-member
         parsed_json: JSON = super().from_db_value(value, expression, connection)
 
         if isinstance(parsed_json, dict) and "type" in parsed_json:
@@ -422,6 +432,8 @@ class ExtensionField(models.JSONField, Generic[ExtensionTypeTypeVar, ExtensionMo
 
         return self.model_class.model_validate(value).model_dump(mode="json")
 
+    # PYLINT NOTE: pylint does not find the base class of classes using type parameters.
+    # pylint: disable-next=unused-argument
     def validate(self, value: object, model_instance: models.Model | None) -> None:
         """Handle field-specific validation.
 

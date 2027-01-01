@@ -21,7 +21,7 @@ import warnings
 from collections.abc import Callable, Iterator
 from inspect import isclass
 from pathlib import Path
-from typing import Annotated, Any, TypeVar
+from typing import Annotated, Any
 
 from pydantic import BaseModel, BeforeValidator, Field, RootModel, TypeAdapter
 
@@ -38,8 +38,6 @@ if sys.version_info < (3, 15):  # pragma: only py<3.15
     from typing_extensions import TypeForm as TypeForm  # noqa: PLC0414
 else:  # pragma: only py>=3.15
     from typing import TypeForm as TypeForm  # noqa: PLC0414
-
-T = TypeVar("T")
 
 
 def url_pattern_type_validator(value: object) -> object:
@@ -344,7 +342,7 @@ def parse_bool(key: str, value: str) -> bool:
         raise ImproperlyConfigured(f"{key}: {ex}") from ex
 
 
-def parse_json(key: str, value: str, typ: TypeForm[T]) -> T:
+def parse_json[T](key: str, value: str, typ: TypeForm[T]) -> T:
     """Parse a variable that is supposed to represent a JSON string."""
     try:
         return TypeAdapter(typ).validate_json(value)

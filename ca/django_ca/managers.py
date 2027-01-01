@@ -16,7 +16,7 @@
 import typing
 from collections.abc import Iterable
 from datetime import UTC, datetime, timedelta
-from typing import TYPE_CHECKING, Any, Generic, Optional, TypeVar
+from typing import TYPE_CHECKING, Any, Optional
 
 from pydantic import BaseModel
 
@@ -50,7 +50,6 @@ from django_ca.typehints import (
     ConfigurableExtension,
     ParsableKeyType,
     SignatureHashAlgorithm,
-    X509CertMixinTypeVar,
 )
 from django_ca.utils import int_to_hex, validate_hostname, validate_public_key_parameters
 
@@ -65,6 +64,7 @@ if typing.TYPE_CHECKING:
         Certificate,
         CertificateAuthority,
         CertificateRevocationList,
+        X509CertMixin,
     )
     from django_ca.querysets import (
         AcmeAccountQuerySet,
@@ -84,18 +84,18 @@ if typing.TYPE_CHECKING:
     AcmeCertificateManagerBase = models.Manager[AcmeCertificate]
     AcmeChallengeManagerBase = models.Manager[AcmeChallenge]
     AcmeOrderManagerBase = models.Manager[AcmeOrder]
-
-    QuerySetTypeVar = TypeVar("QuerySetTypeVar", CertificateAuthorityQuerySet, CertificateQuerySet)
 else:
     CertificateAuthorityManagerBase = CertificateManagerBase = models.Manager
     CertificateRevocationListManagerBase = models.Manager
     AcmeAccountManagerBase = AcmeAuthorizationManagerBase = AcmeCertificateManagerBase = (
         AcmeChallengeManagerBase
     ) = AcmeOrderManagerBase = models.Manager
-    QuerySetTypeVar = TypeVar("QuerySetTypeVar")
 
 
-class CertificateManagerMixin(Generic[X509CertMixinTypeVar, QuerySetTypeVar]):
+class CertificateManagerMixin[
+    X509CertMixinTypeVar: X509CertMixin,
+    QuerySetTypeVar: (CertificateAuthorityQuerySet, CertificateQuerySet),
+]:
     """Mixin for model managers."""
 
     if typing.TYPE_CHECKING:

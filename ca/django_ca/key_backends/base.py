@@ -18,7 +18,7 @@ import logging
 from collections.abc import Iterator, Sequence
 from datetime import datetime
 from threading import local
-from typing import TYPE_CHECKING, Annotated, Any, ClassVar, Generic, Self, TypeVar, cast
+from typing import TYPE_CHECKING, Annotated, Any, ClassVar, Self, cast
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -54,10 +54,6 @@ if TYPE_CHECKING:
 
 
 log = logging.getLogger(__name__)
-
-CreatePrivateKeyOptionsTypeVar = TypeVar("CreatePrivateKeyOptionsTypeVar", bound=BaseModel)
-UsePrivateKeyOptionsTypeVar = TypeVar("UsePrivateKeyOptionsTypeVar", bound=BaseModel)
-StorePrivateKeyOptionsTypeVar = TypeVar("StorePrivateKeyOptionsTypeVar", bound=BaseModel)
 
 
 class CreatePrivateKeyOptionsBaseModel(BaseModel):
@@ -108,9 +104,12 @@ class KeyBackendBase:
             setattr(self, key, value)
 
 
-class KeyBackend(
+class KeyBackend[
+    CreatePrivateKeyOptionsTypeVar: BaseModel,
+    StorePrivateKeyOptionsTypeVar: BaseModel,
+    UsePrivateKeyOptionsTypeVar: BaseModel,
+](
     KeyBackendBase,
-    Generic[CreatePrivateKeyOptionsTypeVar, StorePrivateKeyOptionsTypeVar, UsePrivateKeyOptionsTypeVar],
     metaclass=abc.ABCMeta,
 ):
     """Base class for all key storage backends.
@@ -524,10 +523,7 @@ class CryptographyOCSPKeyBackend(OCSPKeyBackend):
         return builder.sign(private_key, signature_hash_algorithm)
 
 
-BackendTypeVar = TypeVar("BackendTypeVar", bound=KeyBackendBase)
-
-
-class KeyBackendsProxy(Generic[BackendTypeVar]):
+class KeyBackendsProxy[BackendTypeVar: KeyBackendBase]:
     """Base for proxy classes."""
 
     _setting: ClassVar[str]

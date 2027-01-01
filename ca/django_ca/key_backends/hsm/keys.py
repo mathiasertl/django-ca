@@ -15,7 +15,7 @@
 
 import hashlib
 from copy import deepcopy
-from typing import ClassVar, Generic, NoReturn, Self, TypeVar, cast
+from typing import ClassVar, NoReturn, Self, cast
 
 import pkcs11
 from pkcs11 import MGF, Mechanism, Session
@@ -36,8 +36,6 @@ from cryptography.hazmat.primitives.asymmetric.padding import (
 from cryptography.hazmat.primitives.asymmetric.rsa import RSAPublicKey
 from cryptography.hazmat.primitives.asymmetric.utils import NoDigestInfo, Prehashed
 from cryptography.hazmat.primitives.serialization import load_der_public_key
-
-EdwardsPublicKeyTypeVar = TypeVar("EdwardsPublicKeyTypeVar", ed448.Ed448PublicKey, ed25519.Ed25519PublicKey)
 
 
 class PKCS11PrivateKeyMixin:
@@ -126,7 +124,9 @@ class PKCS11PrivateKeyMixin:
         return self._pkcs11_public_key
 
 
-class PKCS11EdwardsPrivateKeyMixin(PKCS11PrivateKeyMixin, Generic[EdwardsPublicKeyTypeVar]):
+class PKCS11EdwardsPrivateKeyMixin[EdwardsPublicKeyTypeVar: (ed448.Ed448PublicKey, ed25519.Ed25519PublicKey)](
+    PKCS11PrivateKeyMixin
+):
     """Specialized mixin for Ed448 and Ed5519 keys (which handle identical)."""
 
     public_key_algorithm: ClassVar[str]

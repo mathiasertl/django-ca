@@ -15,7 +15,6 @@
 
 import abc
 from http import HTTPStatus
-from typing import Generic, TypeVar
 from unittest import mock
 
 import acme
@@ -37,10 +36,8 @@ from django_ca.tests.acme.views.assertions import (
 from django_ca.tests.acme.views.utils import absolute_acme_uri, acme_request, get_nonce
 from django_ca.tests.base.mixins import TestCaseMixin
 
-MessageTypeVar = TypeVar("MessageTypeVar", bound=jose.json_util.JSONObjectWithFields)
 
-
-class AcmeBaseViewTestCaseMixin(TestCaseMixin, Generic[MessageTypeVar]):
+class AcmeBaseViewTestCaseMixin[MessageTypeVar: jose.json_util.JSONObjectWithFields](TestCaseMixin):
     """Base class with test cases for all views."""
 
     post_as_get = False
@@ -261,8 +258,8 @@ class AcmeBaseViewTestCaseMixin(TestCaseMixin, Generic[MessageTypeVar]):
 
 
 @pytest.mark.usefixtures("account")
-class AcmeWithAccountViewTestCaseMixin(
-    AcmeBaseViewTestCaseMixin[MessageTypeVar], Generic[MessageTypeVar], metaclass=abc.ABCMeta
+class AcmeWithAccountViewTestCaseMixin[MessageTypeVar: jose.json_util.JSONObjectWithFields](
+    AcmeBaseViewTestCaseMixin[MessageTypeVar], metaclass=abc.ABCMeta
 ):
     """Mixin that also adds accounts to the database."""
 

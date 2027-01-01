@@ -23,7 +23,7 @@ import logging
 from collections.abc import Iterator
 from datetime import UTC, date, datetime
 from http import HTTPStatus
-from typing import TYPE_CHECKING, Any, ClassVar, Generic, Literal, TypeVar, Union, cast
+from typing import TYPE_CHECKING, Any, ClassVar, Literal, TypeVar, Union, cast
 
 from cryptography import x509
 from cryptography.x509.oid import ExtensionOID
@@ -75,6 +75,7 @@ from django_ca.models import (
     Certificate,
     CertificateAuthority,
     Watcher,
+    X509CertMixin,
 )
 from django_ca.profiles import profiles
 from django_ca.pydantic.extensions import ConfigurableExtensionModelList
@@ -142,7 +143,12 @@ else:
     ModelAdminGenericBase = admin.ModelAdmin
     QuerySet = models.QuerySet
     WatcherAdminBase = admin.ModelAdmin
-    MixinBase = object
+
+    # NOTE: Cannot be ``object``: generic classes could not inherit from it, as Generic is always added as
+    #       last base class.
+    class MixinBase:
+        """Base class for mixins."""
+
     CertificateModelForm = ModelForm
 
 FieldSets = (
@@ -159,8 +165,7 @@ class WatcherAdmin(WatcherAdminBase):
     """ModelAdmin for :py:class:`~django_ca.models.Watcher`."""
 
 
-# RUFF NOTE: Generic[] should be last, but MRO not otherwise possible
-class CertificateMixin(Generic[X509CertMixinTypeVar], MixinBase, metaclass=MediaDefiningClass):  # noqa: PYI059
+class CertificateMixin[X509CertMixinTypeVar: X509CertMixin](MixinBase, metaclass=MediaDefiningClass):
     """Mixin for CA/Certificate."""
 
     form = X509CertMixinAdminForm  # type: ignore[assignment]  # django-stubs false positive

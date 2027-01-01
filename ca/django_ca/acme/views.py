@@ -27,7 +27,7 @@ import secrets
 import typing
 from datetime import UTC, datetime
 from http import HTTPStatus
-from typing import Generic, TypeVar, cast
+from typing import cast
 
 import acme.jws
 import josepy as jose
@@ -91,7 +91,6 @@ from django_ca.tasks import acme_issue_certificate, acme_validate_challenge
 from django_ca.utils import int_to_hex
 
 log = logging.getLogger(__name__)
-MessageTypeVar = TypeVar("MessageTypeVar", bound=jose.json_util.JSONObjectWithFields)
 DirectoryMetaAlias = dict[str, str | list[str]]
 
 
@@ -465,7 +464,9 @@ class AcmePostAsGetView(AcmeBaseView, metaclass=abc.ABCMeta):
         return self.acme_request(slug=slug)
 
 
-class AcmeMessageBaseView(AcmeBaseView, Generic[MessageTypeVar], metaclass=abc.ABCMeta):
+class AcmeMessageBaseView[MessageTypeVar: jose.json_util.JSONObjectWithFields](
+    AcmeBaseView, metaclass=abc.ABCMeta
+):
     """Base class for ACME requests with a message payload."""
 
     message_cls: type[MessageTypeVar]

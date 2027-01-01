@@ -31,7 +31,7 @@ from django_ca.constants import EXTENSION_DEFAULT_CRITICAL, KEY_USAGE_NAMES, REV
 from django_ca.extensions.utils import certificate_policies_is_simple
 from django_ca.pydantic.general_name import GeneralNameModelList
 from django_ca.pydantic.name import NameModel
-from django_ca.typehints import AlternativeNameTypeVar, KeyUsage
+from django_ca.typehints import KeyUsage
 
 log = logging.getLogger(__name__)
 
@@ -314,7 +314,9 @@ class ExtensionWidget(MultiWidget):  # pylint: disable=abstract-method  # is an 
         )
 
 
-class AlternativeNameWidget(ExtensionWidget, typing.Generic[AlternativeNameTypeVar]):
+class AlternativeNameWidget[
+    AlternativeNameTypeVar: (x509.SubjectAlternativeName, x509.IssuerAlternativeName)
+](ExtensionWidget):
     """Widget for a :py:class:`~cg:cryptography.x509.IssuerAlternativeName` extension."""
 
     extension_widgets = (GeneralNameKeyValueWidget(),)

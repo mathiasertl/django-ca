@@ -15,7 +15,6 @@
 
 import abc
 from datetime import timedelta
-from typing import Generic, TypeVar
 
 from django.utils import timezone
 
@@ -26,11 +25,11 @@ from django_ca.models import Certificate, CertificateAuthority
 from django_ca.querysets import CertificateAuthorityQuerySet, CertificateQuerySet
 from django_ca.tests.base.constants import TIMESTAMPS
 
-ModelTypeVar = TypeVar("ModelTypeVar", CertificateAuthority, Certificate)
-QuerySetTypeVar = TypeVar("QuerySetTypeVar", CertificateAuthorityQuerySet, CertificateQuerySet)
 
-
-class X509CertMixinQuerySetTestCaseBase(Generic[ModelTypeVar, QuerySetTypeVar], metaclass=abc.ABCMeta):
+class X509CertMixinQuerySetTestCaseBase[
+    ModelTypeVar: (CertificateAuthority, Certificate),
+    QuerySetTypeVar: (CertificateAuthorityQuerySet, CertificateQuerySet),
+](metaclass=abc.ABCMeta):
     """Tests common to querysets for CertificateAuthority and Certificate."""
 
     model: type[ModelTypeVar]

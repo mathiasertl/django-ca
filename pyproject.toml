@@ -526,8 +526,6 @@ ignore = [
     "SIM102", # Use a single `if` statement instead of nested `if` statements - sometimes preferred
     "SIM117", # Combine `with` statements - I prefer this sometimes
     "TRY004", # Prefer `TypeError` exception for invalid type - impossible to change API sometimes
-    "UP046", # Generic class uses `Generic` subclass instead of type parameters - not yet converted
-    "UP047", # Generic function should use type parameters - not yet converted
 ]
 unfixable = [
     "PLW1510", # `subprocess.run` without explicit `check` argument - not deemed safe

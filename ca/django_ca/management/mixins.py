@@ -20,7 +20,7 @@ import sys
 import textwrap
 import typing
 from datetime import UTC, datetime
-from typing import Any, Generic, NoReturn
+from typing import Any, NoReturn
 
 from pydantic import BaseModel, ValidationError
 
@@ -45,7 +45,6 @@ from django_ca.typehints import (
     CertificateExtension,
     ParsableKeyType,
     SignatureHashAlgorithm,
-    X509CertMixinTypeVar,
 )
 from django_ca.utils import add_colons, format_encoding, hex_to_int, name_for_display, sanitize_serial
 
@@ -54,7 +53,10 @@ if typing.TYPE_CHECKING:
     # This way, mypy does not complain about missing attributes.
     _Base = BaseCommand
 else:
-    _Base = object
+    # NOTE: Cannot be ``object``: generic classes could not inherit from it, as Generic is always added as
+    #       last base class.
+    class _Base:
+        """Base class for mixins."""
 
 
 class ArgumentsMixin(_Base, metaclass=abc.ABCMeta):
@@ -321,7 +323,7 @@ class CertificateAuthorityDetailMixin(_Base, metaclass=abc.ABCMeta):
             )
 
 
-class OutputCertificateMixinBase(Generic[X509CertMixinTypeVar], _Base, metaclass=abc.ABCMeta):  # noqa: PYI059
+class OutputCertificateMixinBase[X509CertMixinTypeVar: X509CertMixin](_Base, metaclass=abc.ABCMeta):
     """Mixin base class providing arguments and functions for outputting details on the command line."""
 
     def add_output_certificate_arguments(self, parser: CommandParser, default_format: str = "serial") -> None:

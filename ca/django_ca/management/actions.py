@@ -16,7 +16,6 @@
 import abc
 import argparse
 import getpass
-import typing
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
@@ -43,10 +42,6 @@ from django_ca.pydantic.validators import is_power_two_validator
 from django_ca.typehints import AlternativeNameExtensionType, EllipticCurveName, SignatureHashAlgorithm
 from django_ca.utils import parse_encoding, parse_general_name, parse_name_rfc4514
 
-ActionType = typing.TypeVar("ActionType")  # pylint: disable=invalid-name
-ParseType = typing.TypeVar("ParseType")  # pylint: disable=invalid-name
-ExtensionType = typing.TypeVar("ExtensionType", bound=x509.ExtensionType)  # pylint: disable=invalid-name
-
 
 def general_name_type(value: str) -> x509.GeneralName:
     """Wrapper function to parse_general_name() that sets a name."""
@@ -56,7 +51,7 @@ def general_name_type(value: str) -> x509.GeneralName:
 general_name_type.__name__ = "general name"
 
 
-class SingleValueAction(argparse.Action, typing.Generic[ParseType, ActionType], metaclass=abc.ABCMeta):
+class SingleValueAction[ParseType, ActionType](argparse.Action, metaclass=abc.ABCMeta):
     """Abstract/generic base class for arguments that take a single value.
 
     The main purpose of this class is to improve type hinting.
@@ -610,7 +605,7 @@ class UserNoticeAction(argparse.Action):
 ##########################
 
 
-class CryptographyExtensionAction(argparse.Action, typing.Generic[ExtensionType], metaclass=abc.ABCMeta):
+class CryptographyExtensionAction[ExtensionType: x509.ExtensionType](argparse.Action, metaclass=abc.ABCMeta):
     """Base class for actions that return a cryptography ExtensionType instance."""
 
     extension_type: type[ExtensionType]

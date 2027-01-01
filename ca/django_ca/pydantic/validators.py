@@ -18,7 +18,7 @@ import binascii
 import json
 from collections.abc import Callable, Iterable, Sequence
 from datetime import UTC, datetime, timedelta
-from typing import Any, Literal, TypeVar
+from typing import Any, Literal
 from urllib.parse import urlsplit
 
 import idna
@@ -33,8 +33,6 @@ from django_ca.constants import (
     SIGNATURE_HASH_ALGORITHM_NAMES,
     SIGNATURE_HASH_ALGORITHM_NAMES_WITH_LEGACY,
 )
-
-T = TypeVar("T")
 
 
 def dict_env_validator(value: object) -> object:
@@ -300,7 +298,7 @@ def tls_feature_validator(value: str | x509.TLSFeatureType) -> str:
     return value
 
 
-def unique_validator(value: Sequence[T]) -> Sequence[T]:
+def unique_validator[T](value: Sequence[T]) -> Sequence[T]:
     """Validate that every string in the list is unique."""
     for val in value:
         if value.count(val) > 1:

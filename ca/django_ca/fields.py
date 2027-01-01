@@ -16,7 +16,7 @@
 import abc
 import json
 from collections.abc import Iterable
-from typing import TYPE_CHECKING, Any, Generic, NoReturn, Union, cast
+from typing import TYPE_CHECKING, Any, NoReturn, Union, cast
 
 from pydantic import ValidationError as PydanticValidationError
 
@@ -206,7 +206,7 @@ class ReasonsField(forms.MultipleChoiceField):
         super().__init__(choices=REVOCATION_REASONS, **kwargs)
 
 
-class ExtensionField(forms.MultiValueField, Generic[ExtensionTypeTypeVar], metaclass=abc.ABCMeta):
+class ExtensionField[ExtensionTypeTypeVar: x509.ExtensionType](forms.MultiValueField, metaclass=abc.ABCMeta):
     """Base class for form fields that serialize to a :py:class:`~cg:cryptography.Extension`."""
 
     extension_type: type[ExtensionTypeTypeVar]

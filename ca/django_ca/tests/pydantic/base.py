@@ -22,13 +22,12 @@ import pytest
 
 from django_ca.pydantic.base import CryptographyModel, CryptographyRootModel
 
-BaseModelTypeVar = TypeVar("BaseModelTypeVar", bound=BaseModel)
 CryptographyModelTypeVar = TypeVar("CryptographyModelTypeVar", bound=CryptographyModel[Any])
 CryptographyRootModelTypeVar = TypeVar("CryptographyRootModelTypeVar", bound=CryptographyRootModel[Any, Any])
 ExpectedErrors = list[tuple[str, tuple[str, ...], str | re.Pattern[str]]]
 
 
-def assert_cryptography_model(
+def assert_cryptography_model[BaseModelTypeVar: BaseModel](
     model_class: type[BaseModelTypeVar],
     parameters: dict[str, Any],
     expected: object,

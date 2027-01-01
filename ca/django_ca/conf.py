@@ -18,7 +18,7 @@ from collections.abc import Iterable
 from copy import deepcopy
 from datetime import timedelta
 from importlib.util import find_spec
-from typing import TYPE_CHECKING, Annotated, Generic, Self, TypeVar
+from typing import TYPE_CHECKING, Annotated, Self, TypeVar
 
 from annotated_types import Ge, Le
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator, model_validator
@@ -52,7 +52,6 @@ from django_ca.pydantic.validators import (
 )
 from django_ca.typehints import JwsAlgorithmName, ParsableKeyType, SignatureHashAlgorithm
 
-BaseModelTypeVar = TypeVar("BaseModelTypeVar", bound=BaseModel)
 DayValidator = BeforeValidator(timedelta_as_number_parser("days"))
 TimedeltaAsDays = Annotated[timedelta, DayValidator]
 AcmeCertValidity = Annotated[PositiveTimedelta, Ge(timedelta(days=1)), Le(timedelta(days=365)), DayValidator]
@@ -531,7 +530,7 @@ class SettingsModel(BaseModel):
         return constants.ELLIPTIC_CURVE_TYPES[self.CA_DEFAULT_ELLIPTIC_CURVE]()
 
 
-class SettingsProxyBase(Generic[BaseModelTypeVar]):
+class SettingsProxyBase[BaseModelTypeVar: BaseModel]:
     """Reusable Pydantic model proxy that reloads on automatically when settings change.
 
     Implementers must set `settings_model` to the Pydantic model they want to use.

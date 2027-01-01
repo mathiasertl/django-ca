@@ -15,7 +15,7 @@
 
 import logging
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Any, ParamSpec, TypeVar, cast, get_type_hints, overload
+from typing import TYPE_CHECKING, Any, cast, get_type_hints, overload
 
 from pydantic import BaseModel
 
@@ -29,24 +29,21 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-TaskParamSpec = ParamSpec("TaskParamSpec")
-TaskReturnSpec = TypeVar("TaskReturnSpec")
-
 
 @overload
-def dummy_shared_task(
+def dummy_shared_task[**TaskParamSpec, TaskReturnSpec](
     func: Callable[TaskParamSpec, TaskReturnSpec],
 ) -> "Proxy[TaskParamSpec, TaskReturnSpec]": ...
 
 
 @overload
-def dummy_shared_task(
+def dummy_shared_task[**TaskParamSpec, TaskReturnSpec](
     *args: Any,  # noqa: ANN401
     **kwargs: Any,  # noqa: ANN401
 ) -> Callable[[Callable[TaskParamSpec, TaskReturnSpec]], "Proxy[TaskParamSpec, TaskReturnSpec]"]: ...
 
 
-def dummy_shared_task(
+def dummy_shared_task[**TaskParamSpec, TaskReturnSpec](
     *args: object,
     **kwargs: object,
 ) -> "Proxy[TaskParamSpec, TaskReturnSpec] | Callable[[Callable[TaskParamSpec, TaskReturnSpec]], Proxy[TaskParamSpec, TaskReturnSpec]]":  # noqa: E501
@@ -145,7 +142,7 @@ class DjangoCaTask(Task):  # pylint: disable=abstract-method  # pylint complains
         return super().delay(**kwargs)
 
 
-def run_task(
+def run_task[**TaskParamSpec, TaskReturnSpec](
     task: "Proxy[TaskParamSpec, TaskReturnSpec]",
     *args: "TaskParamSpec.args",
     **kwargs: "TaskParamSpec.kwargs",

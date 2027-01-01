@@ -36,23 +36,20 @@ from freezegun import freeze_time
 
 from django_ca.conf import model_settings
 from django_ca.constants import ReasonFlags
-from django_ca.models import Certificate, X509CertMixin
+from django_ca.models import Certificate, DjangoCAModel, X509CertMixin
 from django_ca.pydantic.general_name import GeneralNameModelList
 from django_ca.signals import post_issue_cert, post_revoke_cert, pre_revoke_cert, pre_sign_cert
 from django_ca.tests.base.assertions import assert_extension_equal, assert_revoked
 from django_ca.tests.base.constants import TIMESTAMPS
 from django_ca.tests.base.mixins import AdminTestCaseMixin
 from django_ca.tests.base.mocks import mock_signal
-from django_ca.tests.base.typehints import DjangoCAModelTypeVar
 from django_ca.tests.base.utils import override_tmpcadir
 
 if typing.TYPE_CHECKING:
     from django.test.client import _MonkeyPatchedWSGIResponse as HttpResponse
 
 
-class AdminActionTestCaseMixin(
-    AdminTestCaseMixin[DjangoCAModelTypeVar], typing.Generic[DjangoCAModelTypeVar]
-):
+class AdminActionTestCaseMixin[DjangoCAModelTypeVar: DjangoCAModel](AdminTestCaseMixin[DjangoCAModelTypeVar]):
     """TestCase mixin for normal Django admin actions."""
 
     action = ""
@@ -136,8 +133,8 @@ class AdminActionTestCaseMixin(
             self.assertSuccessfulRequest(response, obj)
 
 
-class AdminChangeActionTestCaseMixin(
-    AdminTestCaseMixin[DjangoCAModelTypeVar], typing.Generic[DjangoCAModelTypeVar]
+class AdminChangeActionTestCaseMixin[DjangoCAModelTypeVar: DjangoCAModel](
+    AdminTestCaseMixin[DjangoCAModelTypeVar]
 ):
     """Mixin to test Django object actions."""
 

@@ -15,7 +15,7 @@
 
 import subprocess
 import sys
-from typing import Any, TypeVar, get_args
+from typing import Any, get_args
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes
@@ -34,7 +34,6 @@ def oid_sorter(oid: x509.ObjectIdentifier) -> str:
     return oid.dotted_string
 
 
-SuperclassTypeVar = TypeVar("SuperclassTypeVar", bound=type[Any])
 KNOWN_EXTENSION_OIDS = sorted(
     filter(
         lambda attr: isinstance(attr, x509.ObjectIdentifier),
@@ -51,7 +50,9 @@ KNOWN_EXTENDED_KEY_USAGE_OIDS = sorted(
 )
 
 
-def get_subclasses(cls: type[SuperclassTypeVar]) -> set[type[SuperclassTypeVar]]:
+def get_subclasses[SuperclassTypeVar: type[Any]](
+    cls: type[SuperclassTypeVar],
+) -> set[type[SuperclassTypeVar]]:
     """Recursively get a list of subclasses.
 
     .. seealso:: https://stackoverflow.com/a/3862957

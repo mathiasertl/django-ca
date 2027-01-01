@@ -43,8 +43,6 @@ HASH_NAMES = {
 
 OUT_DIR = config.DOCS_SOURCE_DIR / "generated"
 
-T = typing.TypeVar("T")
-
 
 class _CertInfo(typing.TypedDict):
     name: str
@@ -57,7 +55,9 @@ class CertInfo(_CertInfo, total=False):
     info: str
 
 
-def optional(value: T | None, formatter: typing.Callable[[T], str] | None = None, fallback: str = "") -> str:
+def optional[T](
+    value: T | None, formatter: typing.Callable[[T], str] | None = None, fallback: str = ""
+) -> str:
     """Small function to get a value if set or a fallback."""
     if not value:
         return fallback

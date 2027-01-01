@@ -14,16 +14,13 @@
 """Shared functionality for Pydantic models."""
 
 import abc
-import typing
 
 from pydantic import BaseModel, RootModel
-from pydantic.root_model import RootModelRootType
 
-CryptographyModelTypeVar = typing.TypeVar("CryptographyModelTypeVar")
 DATETIME_EXAMPLE = "2023-07-30T10:06:35Z"
 
 
-class CryptographyModel(BaseModel, typing.Generic[CryptographyModelTypeVar]):
+class CryptographyModel[CryptographyModelTypeVar](BaseModel):
     """Abstract base class for all cryptography-related Pydantic models."""
 
     @property
@@ -32,9 +29,7 @@ class CryptographyModel(BaseModel, typing.Generic[CryptographyModelTypeVar]):
         """Convert to the respective cryptography instance."""
 
 
-class CryptographyRootModel(
-    RootModel[RootModelRootType], typing.Generic[RootModelRootType, CryptographyModelTypeVar]
-):
+class CryptographyRootModel[RootModelRootType, CryptographyModelTypeVar](RootModel[RootModelRootType]):
     """Abstract base class for all cryptography-related Pydantic models with a different root type."""
 
     @property
