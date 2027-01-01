@@ -15,6 +15,16 @@ Settings
 * :ref:`settings-ca-default-key-size` and :ref:`settings-ca-min-key-size` now accept any multiple of 1024,
   e.g. ``3072``. Previously, the values had to be a power of two (see `#338
   <https://github.com/mathiasertl/django-ca/issues/338>`_).
+* **BACKWARDS INCOMPATIBLE:** Default certificate lifetimes were reduced to 47 days, as announced with 3.0.0
+  (fixes `#363 <https://github.com/mathiasertl/django-ca/issues/363>`_). Existing certificates are not
+  affected. To keep the previous behavior, set the old values explicitly:
+
+  * :ref:`CA_DEFAULT_EXPIRES <settings-ca-default-expires>` previously defaulted to 100 days.
+  * :ref:`CA_ACME_MAX_CERT_VALIDITY <CA_ACME_MAX_CERT_VALIDITY>` previously defaulted to 90 days.
+
+  If you set :ref:`CA_ACME_DEFAULT_CERT_VALIDITY <CA_ACME_DEFAULT_CERT_VALIDITY>` to more than 47 days,
+  **django-ca** will no longer start unless you also set :ref:`CA_ACME_MAX_CERT_VALIDITY
+  <CA_ACME_MAX_CERT_VALIDITY>` to at least the same value.
 
 ******
 ACMEv2

@@ -262,7 +262,7 @@ class SettingsModel(BaseModel):
         description="The JWS signature algorithms accepted for ACME requests.",
     )
     CA_ACME_MAX_CERT_VALIDITY: AcmeCertValidity = Field(
-        default=timedelta(days=90),
+        default=timedelta(days=47),
         description="The maximum validity time any certificate issued via ACME is valid.",
     )
 
@@ -283,7 +283,7 @@ class SettingsModel(BaseModel):
         default="secp384r1", description="The default elliptic curve for EC based CAs."
     )
     CA_DEFAULT_EXPIRES: Annotated[timedelta, Ge(timedelta(days=1)), DayValidator] = Field(
-        default=timedelta(days=100),
+        default=timedelta(days=47),
         description="The default validity time for a new certificate.",
         examples=[timedelta(days=45), 45],
     )

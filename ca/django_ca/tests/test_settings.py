@@ -528,6 +528,19 @@ def test_ca_acme_cert_validity_validation(settings: Settings) -> None:
         settings.CA_ACME_MAX_CERT_VALIDITY = 30
 
 
+def test_ca_acme_default_cert_validity_exceeds_default_max(settings: Settings) -> None:
+    """Test that a default validity above the default maximum requires setting the maximum as well."""
+    msg = r"CA_ACME_DEFAULT_CERT_VALIDITY is greater then CA_ACME_MAX_CERT_VALIDITY\."
+    with assert_improperly_configured(msg):
+        settings.CA_ACME_DEFAULT_CERT_VALIDITY = 90
+
+
+@pytest.mark.parametrize("setting", ("CA_ACME_MAX_CERT_VALIDITY", "CA_DEFAULT_EXPIRES"))
+def test_default_certificate_lifetimes(setting: str) -> None:
+    """Test the default certificate lifetimes if the settings are not set."""
+    assert SettingsModel.model_fields[setting].default == timedelta(days=47)
+
+
 @pytest.mark.parametrize("setting", ("CA_ACME_DEFAULT_CERT_VALIDITY", "CA_ACME_MAX_CERT_VALIDITY"))
 @pytest.mark.parametrize(
     ("value", "message"),

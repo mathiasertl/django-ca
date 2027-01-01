@@ -162,7 +162,11 @@ CA_DEFAULT_EXPIRES
 
     An integer value will be parsed as a number of *days*.
 
-    .. versionchanged:: 2.6.0
+    .. versionchanged:: 4.0.0
+
+        The default value was changed to 47 days (from 100 days).
+
+    .. versionchanged:: 3.0.0
 
         The default value was changed to 100 days (from 365 days).
 
@@ -481,7 +485,7 @@ CA_ACME_DEFAULT_CERT_VALIDITY
 
     An integer value will be parsed as a number of *days*.
 
-    .. versionchanged:: 2.6.0
+    .. versionchanged:: 3.0.0
 
         The default value was changed to 45 days (from 90 days).
 
@@ -494,6 +498,10 @@ CA_ACME_MAX_CERT_VALIDITY
     does not expose this feature.
 
     An integer value will be parsed as a number of *days*.
+
+    .. versionchanged:: 4.0.0
+
+        The default value was changed to 47 days (from 90 days).
 
 .. _CA_ACME_ORDER_VALIDITY:
 
