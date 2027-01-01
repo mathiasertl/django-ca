@@ -17,6 +17,15 @@ The full test suite takes a while. Use the ``-n`` option (provided by `pytest-xd
 
    $ pytest -n auto --no-selenium
 
+Tests in ``tox`` environments run in a single process by default, but you can pass the same option:
+
+.. code-block:: console
+
+   $ tox -e <env> -- -n auto --no-selenium
+
+Running tests in parallel takes more CPU time in total. Do not combine ``-n`` with ``tox -p``, which already
+runs several environments at once.
+
 *************
 Test coverage
 *************

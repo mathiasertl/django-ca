@@ -191,6 +191,7 @@ tox -e docs
 tox -e demo        # init-demo
 tox -e faketime    # faketime -f +100y pytest --no-selenium
 tox -e pkg         # uv build
+tox -e <env> -- -n auto --no-selenium  # run tests in parallel (not with tox -p)
 ```
 
 Matrix: `py312-315 × dj5.2/6.1 × cg51 × pydantic2.14`. Requires `tox-uv`.
