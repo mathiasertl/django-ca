@@ -15,9 +15,13 @@
 
 # pylint: disable=redefined-outer-name  # because of fixtures
 
+import json
 from http import HTTPStatus
+from typing import Any
 from unittest import mock
 
+import acme.jws
+import josepy as jose
 from acme.messages import Registration
 
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
@@ -34,7 +38,7 @@ from django_ca.tests.acme.views.assertions import (
     assert_unauthorized,
 )
 from django_ca.tests.acme.views.base import AcmeBaseViewTestCaseMixin
-from django_ca.tests.acme.views.utils import absolute_acme_uri, acme_request
+from django_ca.tests.acme.views.utils import absolute_acme_uri, acme_post, acme_request, get_nonce
 from django_ca.tests.base.constants import CERT_DATA, TIMESTAMPS
 from django_ca.tests.base.utils import mock_slug, root_reverse, root_uri
 
@@ -298,6 +302,33 @@ def test_validation_error(client: Client, url: str, root: CertificateAuthority) 
     with mock.patch("josepy.jwk.JWKRSA.thumbprint", return_value=b"abc" * 64):
         resp = acme_request(client, url, root, message)
         assert_malformed(resp, root, msg)
+
+
+def test_private_key_in_jwk(
+    client: Client, url: str, message: Registration, root: CertificateAuthority
+) -> None:
+    """Test that a private key in the "jwk" header is rejected without loading it (RFC 8555, section 6.2)."""
+    key = jose.jwk.JWKRSA(key=CERT_DATA["root-cert"]["key"]["parsed"])
+    jws = acme.jws.JWS.sign(
+        message.json_dumps().encode(),
+        key,
+        jose.jwa.RS256,
+        nonce=get_nonce(client, root),
+        url=absolute_acme_uri(url),
+    )
+    data: dict[str, Any] = jws.to_json()
+
+    # Replace the public key in the protected header with the private key.
+    protected = json.loads(jose.json_util.decode_b64jose(data["protected"]))
+    protected["jwk"] = key.to_json()
+    assert "d" in protected["jwk"]
+    data["protected"] = jose.json_util.encode_b64jose(json.dumps(protected).encode())
+
+    with mock.patch("josepy.jwk.JWKRSA.fields_from_json") as fields_from_json:
+        resp = acme_post(client, url, data)
+    fields_from_json.assert_not_called()
+    assert_malformed(resp, root, "Could not parse JWS token.")
+    assert AcmeAccount.objects.exists() is False
 
 
 class TestAcmeNewAccountView(AcmeBaseViewTestCaseMixin[Registration]):

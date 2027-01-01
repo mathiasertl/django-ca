@@ -35,7 +35,6 @@ CheckFuncSpec = ParamSpec("CheckFuncSpec")
 # pylint: enable=no-name-in-module
 
 CANONICAL_PYPI_NAMES = {
-    "acme": "acme",
     "cryptography": "cryptography",
     "django": "Django",
     "pydantic": "pydantic",
@@ -183,11 +182,10 @@ def check_tox() -> int:
     # Check that there is a testenv listing all versions
     # pylint: disable-next=useless-suppression  # not useless, want to enable line eventually
     # pylint: disable=consider-using-f-string  # this line is just ugly otherwise
-    expected_env_list = "py{{{}}}-dj{{{}}}-cg{{{}}}-acme{{{}}}-pydantic{{{}}}".format(
+    expected_env_list = "py{{{}}}-dj{{{}}}-cg{{{}}}-pydantic{{{}}}".format(
         ",".join([pyver.replace(".", "") for pyver in config.PYTHON_RELEASES]),
         ",".join(config.DJANGO),
         ",".join(config.CRYPTOGRAPHY),
-        ",".join(config.ACME),
         ",".join(config.PYDANTIC),
     )
 
@@ -197,7 +195,7 @@ def check_tox() -> int:
         errors += disabled(f"Expected envlist item not found: {expected_env_list}")
 
     # Check that conditional dependencies are up-to-date
-    for component in ["django", "cryptography", "acme", "pydantic"]:
+    for component in ["django", "cryptography", "pydantic"]:
         # First, check if there are any leftover conditional settings for this component
         short_name = TOX_ENV_SHORT_NAMES.get(component, component)
         errors += simple_diff(
@@ -291,18 +289,11 @@ def check_pyproject_toml() -> int:  # pylint: disable=too-many-locals
     if expected_cg_req not in install_requires:
         errors += err(f"{expected_cg_req}: Expected cryptography requirement not found.")
 
-    expected_acme_req = f"acme>={config.ACME[0]}"
-    if bound := config.UPPER_BOUNDS.get("acme"):
-        expected_acme_req += f",<{bound}"
-    if expected_acme_req not in install_requires:
-        errors += err(f"{expected_acme_req}: Expected acme requirement not found.")
-
     # Check dependency groups used in  tox and GitHub Actions.
     dependency_groups = config.PYPROJECT_TOML["dependency-groups"]
     for sw, versions in {
         "Django": config.DJANGO,
         "cryptography": config.CRYPTOGRAPHY,
-        "acme": config.ACME,
         "pydantic": config.PYDANTIC,
     }.items():
         actual_groups = [g for g in dependency_groups if g.startswith(sw)]
