@@ -14,6 +14,7 @@
 """Test the Certificate model."""
 
 from datetime import UTC, datetime, timedelta
+from unittest import mock
 
 import josepy as jose
 
@@ -161,18 +162,25 @@ def test_jwk(root_cert: Certificate, ec_cert: Certificate) -> None:
     assert isinstance(root_cert.jwk, jose.jwk.JWKRSA)
 
 
-def test_jwk_with_unsupported_algorithm(
-    dsa_cert: Certificate, ed448_cert: Certificate, ed25519_cert: Certificate, mldsa65_cert: Certificate
-) -> None:
-    """Test the ValueError raised if called with an unsupported algorithm."""
-    with pytest.raises(ValueError, match="Unsupported algorithm"):
-        ed448_cert.jwk  # noqa: B018
-    with pytest.raises(ValueError, match="Unsupported algorithm"):
-        ed25519_cert.jwk  # noqa: B018
-    with pytest.raises(ValueError, match="Unsupported algorithm"):
-        dsa_cert.jwk  # noqa: B018
-    with pytest.raises(ValueError, match="Unsupported algorithm"):
-        mldsa65_cert.jwk  # noqa: B018
+@pytest.mark.parametrize("name", ("dsa_cert", "ed448_cert", "ed25519_cert", "mldsa65_cert"))
+def test_jwk_with_unsupported_algorithm(request: pytest.FixtureRequest, name: str) -> None:
+    """Test the exception raised if called with an unsupported algorithm."""
+    cert: Certificate = request.getfixturevalue(name)
+    with pytest.raises(
+        Certificate.UnsupportedJWKKeyType, match=r"^Unsupported algorithm: \w+PublicKey$"
+    ) as ex:
+        cert.jwk  # noqa: B018
+    assert isinstance(ex.value, ValueError)  # earlier versions raised a plain ValueError
+
+
+def test_jwk_with_josepy_error(root_cert: Certificate) -> None:
+    """Test that errors raised by josepy for supported key types are not reported as unsupported key type."""
+    with (
+        mock.patch("josepy.jwk.JWK.load", side_effect=jose.errors.Error("josepy error")),
+        pytest.raises(ValueError, match=r"^josepy error$") as ex,
+    ):
+        root_cert.jwk  # noqa: B018
+    assert not isinstance(ex.value, Certificate.UnsupportedJWKKeyType)
 
 
 def test_revocation_with_no_revocation_date(root_cert: Certificate) -> None:

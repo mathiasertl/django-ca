@@ -14,6 +14,9 @@ ACMEv2
 
 * Add support for issuing certificates for :ref:`ML-DSA keys <cli_cas_ml_dsa>` (fixes `#332
   <https://github.com/mathiasertl/django-ca/issues/332>`_).
+* Return an ``unauthorized`` error instead of an internal server error if a revocation request is signed with
+  the key of a different certificate and the certificate to be revoked has a DSA, Ed25519, Ed448 or ML-DSA key
+  (see `#332 <https://github.com/mathiasertl/django-ca/issues/332>`__).
 
 *************
 OCSP and CRLs
@@ -49,7 +52,9 @@ No changes yet.
 Python API
 **********
 
-No changes yet.
+* The ``jwk`` property of certificates and certificate authorities now raises ``UnsupportedJWKKeyType``, a
+  subclass of ``ValueError``, if the public key cannot be represented as a JWK (see `#332
+  <https://github.com/mathiasertl/django-ca/issues/332>`__).
 
 *****
 Views

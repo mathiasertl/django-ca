@@ -427,3 +427,19 @@ class TestAcmeCertificateRevocationWithJWKView(TestAcmeCertificateRevocationView
 
         The test sets KID to a value, but the point of the whole class is to have *no* KID.
         """
+
+
+@pytest.mark.parametrize("name", ("dsa_cert", "ed25519_cert", "ed448_cert", "mldsa65_cert"))
+def test_wrong_signer_with_unsupported_key_type(
+    request: pytest.FixtureRequest, caplog: pytest.LogCaptureFixture, client: Client, name: str
+) -> None:
+    """Test using the key of another certificate if the certificate has a key type not supported by JWK."""
+    cert: Certificate = request.getfixturevalue(name)
+    url = reverse("django_ca:acme-revoke", kwargs={"serial": cert.ca.serial})
+
+    resp = acme_request(client, url, cert.ca, Revocation(certificate=cert.pub.loaded), kid=None)
+
+    assert_unauthorized(resp, cert.ca, "Request signed by the wrong certificate.")
+    assert "Uncaught ACME request exception." not in caplog.text
+    cert.refresh_from_db()
+    assert cert.revoked is False

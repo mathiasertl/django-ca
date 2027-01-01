@@ -33,7 +33,7 @@ from pydantic import BaseModel
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes
-from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from cryptography.hazmat.primitives.asymmetric.padding import MGF1, PSS, AsymmetricPadding
 from cryptography.hazmat.primitives.asymmetric.types import CertificateIssuerPublicKeyTypes
 from cryptography.hazmat.primitives.asymmetric.utils import Prehashed
@@ -290,6 +290,9 @@ class X509CertMixin(DjangoCAModel):
     class Meta:
         abstract = True
 
+    class UnsupportedJWKKeyType(ValueError):
+        """Raised if the public key cannot be represented as a JWK."""
+
     ##########################
     # Certificate properties #
     ##########################
@@ -342,11 +345,18 @@ class X509CertMixin(DjangoCAModel):
 
         .. NOTE::
 
-           josepy (the underlying library) does not currently support loading Ed448 or Ed25519 public keys.
-           This property will raise `ValueError` if called for a public key based on those algorithms. The
-           issue is addressed in `this pull request <https://github.com/certbot/josepy/pull/98>`_.
+           josepy (the underlying library) only supports RSA and EC public keys. This property will raise
+           :py:class:`~django_ca.models.X509CertMixin.UnsupportedJWKKeyType` (a subclass of `ValueError`) for
+           any other public key. Support for Ed448 and Ed25519 public keys is addressed in `this pull request
+           <https://github.com/certbot/josepy/pull/98>`_.
+
+        .. versionchanged:: 4.0.0
+
+           Raise a dedicated subclass of `ValueError` for unsupported public keys.
         """
         public_key = self.pub.loaded.public_key()
+        if not isinstance(public_key, rsa.RSAPublicKey | ec.EllipticCurvePublicKey):
+            raise self.UnsupportedJWKKeyType(f"Unsupported algorithm: {type(public_key).__name__}")
 
         try:
             jwk = jose.jwk.JWK.load(public_key.public_bytes(Encoding.DER, PublicFormat.SubjectPublicKeyInfo))

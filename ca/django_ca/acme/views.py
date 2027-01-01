@@ -1199,7 +1199,12 @@ class AcmeCertificateRevocationView(AcmeMessageBaseView[messages.Revocation]):
             # here.
             cert: Certificate = certs.get(serial=serial)
 
-            jwk = cert.jwk
+            # Not all key types can be represented as JWK (e.g. Ed25519 or ML-DSA). As the request has a JWK,
+            # it cannot be signed by the key of such a certificate.
+            try:
+                jwk = cert.jwk
+            except Certificate.UnsupportedJWKKeyType as ex:
+                raise AcmeUnauthorized(detail="Request signed by the wrong certificate.") from ex
 
             # The JWS signature was already verified using the JWK from the request in the base class. But we
             # still need to verify that it was signed by the certificate that is to be revoked (and not just
