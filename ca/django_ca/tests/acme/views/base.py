@@ -34,7 +34,12 @@ from django_ca.tests.acme.views.assertions import (
     assert_malformed,
     assert_unauthorized,
 )
-from django_ca.tests.acme.views.utils import absolute_acme_uri, acme_request, get_nonce
+from django_ca.tests.acme.views.utils import (
+    absolute_acme_uri,
+    acme_request,
+    get_nonce,
+    sign_with_unprotected_fields,
+)
 from django_ca.tests.base.mixins import TestCaseMixin
 
 MessageTypeVar = typing.TypeVar("MessageTypeVar", bound=jose.json_util.JSONObjectWithFields)
@@ -224,6 +229,26 @@ class AcmeBaseViewTestCaseMixin(TestCaseMixin, typing.Generic[MessageTypeVar]):
         with self.patch("acme.jws.Signature.sign", spec_set=True, side_effect=sign_mock):
             resp = acme_request(client, url, root, message, kid="foo")
         assert_malformed(resp, root, "JWS contained neither key nor key ID.")
+
+    @pytest.mark.parametrize("fields", ({"nonce"}, {"url"}, {"alg"}, {"jwk", "kid"}))
+    def test_unprotected_header(
+        self,
+        client: Client,
+        url: str,
+        message: MessageTypeVar,
+        root: CertificateAuthority,
+        kid: str | None,
+        fields: set[str],
+    ) -> None:
+        """Test that fields in the unprotected header are rejected, as they are not signed.
+
+        .. seealso:: RFC 8555, 6.2
+        """
+        with self.patch(
+            "acme.jws.Signature.sign", spec_set=True, side_effect=sign_with_unprotected_fields(fields)
+        ):
+            resp = acme_request(client, url, root, message, kid=kid)
+        assert_malformed(resp, root, "JWS must not use the unprotected header.")
 
     def test_invalid_json(self, client: Client, url: str, root: CertificateAuthority) -> None:
         """Test sending invalid JSON to the server."""
