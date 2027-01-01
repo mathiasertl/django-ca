@@ -95,7 +95,8 @@ This backend supports RSA, EC, Ed25519, Ed448 and ML-DSA keys. DSA keys are not 
 
 ML-DSA keys require an HSM that supports the ML-DSA mechanisms from PKCS 11 version 3.2. SoftHSM 2.7.0 does
 not support them. To try them with SoftHSM, you have to build the development version with
-``-DENABLE_MLDSA=ON``.
+``-DENABLE_MLDSA=ON``. To import an existing ML-DSA key, the HSM also has to accept just the seed of the key,
+which SoftHSM does not support yet.
 
 This backend has several mandatory options:
 

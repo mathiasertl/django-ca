@@ -13,7 +13,7 @@
 
 """Main tests for the HSM backend."""
 
-from unittest.mock import create_autospec
+from unittest.mock import create_autospec, patch
 
 import pkcs11
 from pkcs11 import Attribute, KeyType, Mechanism
@@ -234,6 +234,31 @@ def test_mldsa_create_private_key(key_type: MLDSAKeyType) -> None:
     assert private_key.public_key() == public_key
     assert private_key.sign(b"data") == b"signature"
     pkcs11_private_key.sign.assert_called_once_with(b"data", mechanism=Mechanism.ML_DSA)
+
+
+@pytest.mark.parametrize("key_type", ("ML-DSA-44", "ML-DSA-65", "ML-DSA-87"))
+def test_mldsa_store_private_key(key_type: MLDSAKeyType) -> None:
+    """Test storing an ML-DSA key without an HSM (SoftHSM does not accept just the seed)."""
+    key = generate_private_key(None, key_type, None)
+    certificate = create_autospec(x509.Certificate, instance=True, spec_set=True)
+    certificate.public_key.return_value = key.public_key()
+
+    ca = CertificateAuthority()
+    options = HSMStorePrivateKeyOptions(user_pin="pin", key_label="label")
+    backend: HSMBackend = key_backends["hsm"]  # type: ignore[assignment]
+    with patch.object(backend, "session", autospec=True) as session:
+        backend.store_private_key(ca, key, certificate, options)
+    assert ca.key_backend_options["key_type"] == key_type
+
+    create_object = session.return_value.__enter__.return_value.create_object
+    private_attributes, public_attributes = [call.args[0] for call in create_object.call_args_list]
+    for attributes in (private_attributes, public_attributes):
+        assert attributes[Attribute.KEY_TYPE] == KeyType.ML_DSA
+        assert attributes[Attribute.PARAMETER_SET] == MLDSA_PARAMETER_SETS[key_type]
+    assert private_attributes[Attribute.SEED] == key.private_bytes_raw()
+    assert private_attributes[Attribute.SENSITIVE] is True
+    assert private_attributes[Attribute.EXTRACTABLE] is False
+    assert public_attributes[Attribute.VALUE] == key.public_key().public_bytes_raw()
 
 
 def test_store_private_key_with_unknown_type(

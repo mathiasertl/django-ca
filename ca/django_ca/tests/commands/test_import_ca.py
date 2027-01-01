@@ -342,6 +342,18 @@ def test_hsm_store_key_with_dsa_keys() -> None:
         import_ca("dsa", key_path, pem_path, key_backend=key_backends["hsm"], hsm_key_label="dsa")
 
 
+@pytest.mark.usefixtures("softhsm_token")
+@pytest.mark.hsm
+def test_hsm_store_key_with_mldsa_keys() -> None:
+    """Test storing ML-DSA keys in SoftHSM, which does not know them or does not accept just the seed."""
+    cert_data = CERT_DATA["mldsa65"]
+    key_path = cert_data["key_path"]
+    pem_path = cert_data["pub_path"]
+
+    with assert_command_error(r"^The HSM does not support importing this ML-DSA-65 key\.$"):
+        import_ca("mldsa65", key_path, pem_path, key_backend=key_backends["hsm"], hsm_key_label="mldsa65")
+
+
 @pytest.mark.parametrize(("name", "key_type"), (("dsa", "DSA"),))
 def test_key_type_not_supported_by_ocsp_key_backend(tmpcadir: Path, name: str, key_type: str) -> None:
     """Test importing a CA with a key type that is not supported by the selected OCSP key backend."""
