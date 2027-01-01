@@ -157,7 +157,8 @@ After a release
 ***************
 
 * Start new changelog entry in ``docs/source/changelog/``.
-* Update :file:`ca/django_ca/deprecation.py` and remove code marked by such warnings.
+* Update :file:`ca/django_ca/deprecation.py` and its tests in :file:`ca/django_ca/tests/test_deprecation.py`,
+  and remove code marked by such warnings.
 * Search for deprecation comments that could be removed::
 
       $ grep -A 3 -r 'deprecated:' docs/source/ ca/ devscripts/

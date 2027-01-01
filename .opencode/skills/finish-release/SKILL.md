@@ -25,6 +25,16 @@ curl -s https://hub.docker.com/v2/repositories/mathiasertl/django-ca/tags/3.3.0 
 ```
 
 If anything is missing or failed, stop and report it. Do not re-run publishing workflows without asking.
+
+If uploading Docker images failed, the images may still be complete. They are if the digests on Docker Hub and
+ghcr.io are identical for `3.3.0`, `3.3.0-alpine` and `latest`:
+
+```bash
+for image in docker.io/mathiasertl/django-ca ghcr.io/mathiasertl/django-ca; do
+    docker buildx imagetools inspect $image:3.3.0 --format '{{.Manifest.Digest}}'
+done
+```
+
 Remind the user to update the description on Docker Hub, if necessary.
 
 ## 2. Create the release branch
@@ -83,7 +93,7 @@ Changes that are always part of this pull request:
 |---|---|
 | `docs/source/changelog/TBR_4.0.0.rst` | Copy `TBR_X.X.X.rst.template` and set the version. The number of `#` has to match the title. |
 | `compose.yaml` | `${DJANGO_CA_VERSION:-3.3.0}` back to `${DJANGO_CA_VERSION:-latest}`, for all three services |
-| `ca/django_ca/deprecation.py` | Remove the class for the next version once it is unused, add one for a later version, update `RemovedInNextVersionWarning` and `DeprecationWarningType` |
+| `ca/django_ca/deprecation.py` | Remove the class for the next version once it is unused, add one for a later version, update `RemovedInNextVersionWarning` and `DeprecationWarningType`. Update `ca/django_ca/tests/test_deprecation.py` as well. |
 | `docs/source/deprecation.rst` | Remove what is done |
 
 Everything that is removed is also mentioned in the new changelog, marked with **BACKWARDS INCOMPATIBLE:** if it
