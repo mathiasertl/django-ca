@@ -1,11 +1,8 @@
 name: Docker
 on:
   push:
-    branches:
-      - main
-      - "release/*"
-    tags:
-      - "*"
+    branches: [ main, "release/**" ]
+    tags: [ "*" ]
   pull_request:
 
 concurrency:
