@@ -588,14 +588,19 @@ class KeySizeActionTestCase(ParserTestCaseMixin, TestCase):
         args = self.parser.parse_args(["--size=2048"])
         assert args.size == 2048
 
+        args = self.parser.parse_args(["--size=3072"])
+        assert args.size == 3072
+
         args = self.parser.parse_args(["--size=4096"])
         assert args.size == 4096
 
-    def test_no_power_two(self) -> None:
-        """Test giving values that are not the power of two."""
+    def test_invalid_key_size(self) -> None:
+        """Test giving values that are not a positive multiple of 1024."""
         expected = """usage: {script} [-h] [--size SIZE]
-{script}: error: argument --size: %s: Must be a power of two\n"""
+{script}: error: argument --size: %s: Must be a positive multiple of 1024\n"""
 
+        assert_parser_error(self.parser, ["--size=0"], expected % 0)
+        assert_parser_error(self.parser, ["--size=512"], expected % 512)
         assert_parser_error(self.parser, ["--size=2047"], expected % 2047)
         assert_parser_error(self.parser, ["--size=2049"], expected % 2049)
         assert_parser_error(self.parser, ["--size=3084"], expected % 3084)
@@ -608,8 +613,6 @@ class KeySizeActionTestCase(ParserTestCaseMixin, TestCase):
 {script}: error: argument --size: %s: Must be at least 2048 bits.\n"""
 
         assert_parser_error(self.parser, ["--size=1024"], expected % 1024)
-        assert_parser_error(self.parser, ["--size=512"], expected % 512)
-        assert_parser_error(self.parser, ["--size=256"], expected % 256)
 
     def test_no_str(self) -> None:
         """Test giving values that are too small."""

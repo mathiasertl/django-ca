@@ -108,7 +108,7 @@ Key size
 --------
 
 For ``RSA`` and ``DSA`` keys, you can specify the size of the private key using the ``--key-size`` option.
-The value must be an integer and a power of two. ``2048`` or ``4096`` are reasonable values.
+The value must be a multiple of 1024. ``3072`` or ``4096`` are reasonable values.
 
 The default is specified using the :ref:`settings-ca-default-key-size` setting, the minimum value is set by
 the :ref:`settings-ca-min-key-size` setting.

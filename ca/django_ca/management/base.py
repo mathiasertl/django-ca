@@ -47,7 +47,7 @@ if TYPE_CHECKING:
 
 
 def add_key_size(parser: ActionsContainer) -> None:
-    """Add --key-size option (2048, 4096, ...)."""
+    """Add --key-size option (3072, 4096, ...)."""
     parser.add_argument(
         "--key-size",
         action=actions.KeySizeAction,

@@ -38,7 +38,7 @@ from django_ca.constants import (
 )
 from django_ca.key_backends import KeyBackend, key_backends
 from django_ca.models import Certificate, CertificateAuthority
-from django_ca.pydantic.validators import is_power_two_validator
+from django_ca.pydantic.validators import key_size_validator
 from django_ca.typehints import AlternativeNameExtensionType, EllipticCurveName, SignatureHashAlgorithm
 from django_ca.utils import parse_encoding, parse_general_name, parse_name_rfc4514
 
@@ -301,7 +301,7 @@ class KeyBackendAction(SingleValueAction[str, KeyBackend[BaseModel, BaseModel, B
 
 
 class KeySizeAction(SingleValueAction[str, int]):
-    """Action for adding a keysize, an integer that must be a power of two (2048, 4096, ...).
+    """Action for adding a keysize, an integer that must be a positive multiple of 1024 (3072, 4096, ...).
 
     >>> parser = argparse.ArgumentParser()
     >>> parser.add_argument('--size', action=KeySizeAction)  # doctest: +ELLIPSIS
@@ -311,7 +311,7 @@ class KeySizeAction(SingleValueAction[str, int]):
     """
 
     def __init__(self, **kwargs: Any) -> None:  # noqa: ANN401
-        kwargs.setdefault("metavar", "{2048,4096,8192,...}")
+        kwargs.setdefault("metavar", "{3072,4096,8192,...}")
         super().__init__(**kwargs)
 
     def parse_value(self, value: str) -> int:
@@ -322,7 +322,7 @@ class KeySizeAction(SingleValueAction[str, int]):
             raise argparse.ArgumentError(self, f"{value}: Must be an integer.") from ex
 
         try:
-            is_power_two_validator(key_size)
+            key_size_validator(key_size)
         except ValueError as ex:
             raise argparse.ArgumentError(self, str(ex)) from ex
 
