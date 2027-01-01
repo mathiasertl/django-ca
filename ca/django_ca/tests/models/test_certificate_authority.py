@@ -68,7 +68,7 @@ from django_ca.tests.base.utils import (
     uri,
 )
 from django_ca.tests.models.base import assert_bundle
-from django_ca.typehints import MLDSAKeyType
+from django_ca.typehints import MLDSAKeyType, ParsableKeyType, SignatureHashAlgorithm
 from django_ca.utils import generate_private_key
 
 pytestmark = pytest.mark.django_db
@@ -129,6 +129,88 @@ def test_key_type_with_mldsa(subject: x509.Name, key_type: MLDSAKeyType) -> None
     ca = CertificateAuthority()
     ca.update_certificate(certificate)
     assert ca.key_type == key_type
+
+
+def create_ca_signed_by(
+    subject: x509.Name,
+    key_type: ParsableKeyType,
+    signer_key_type: ParsableKeyType,
+    algorithm: SignatureHashAlgorithm | None,
+) -> CertificateAuthority:
+    """Get an (unsaved) CA with a key of type `key_type`, signed by a key of type `signer_key_type`."""
+    # Use small keys where possible, as generating large DSA keys is slow.
+    key_size = 2048 if key_type in ("RSA", "DSA") else None
+    signer_key_size = 2048 if signer_key_type in ("RSA", "DSA") else None
+
+    now = datetime.now(tz=UTC)
+    certificate = (
+        x509.CertificateBuilder()
+        .subject_name(subject)
+        .issuer_name(subject)
+        .not_valid_before(now)
+        .not_valid_after(now + timedelta(days=1))
+        .serial_number(x509.random_serial_number())
+        .public_key(generate_private_key(key_size, key_type, None).public_key())
+        .sign(generate_private_key(signer_key_size, signer_key_type, None), algorithm)
+    )
+    ca = CertificateAuthority()
+    ca.update_certificate(certificate)
+    return ca
+
+
+def test_default_signing_algorithm_with_root_ca(usable_cas: list[CertificateAuthority]) -> None:
+    """Test that the default is the algorithm of the certificate if all keys in the chain are of one kind."""
+    for ca in usable_cas:
+        assert ca.default_signing_algorithm == ca.algorithm
+
+
+@pytest.mark.parametrize(
+    ("key_type", "signer_key_type", "algorithm", "expected"),
+    (
+        # CA and signer both (or neither) use an algorithm: use the one from the certificate
+        ("RSA", "RSA", hashes.SHA384(), hashes.SHA384()),
+        ("RSA", "EC", hashes.SHA384(), hashes.SHA384()),
+        ("RSA", "DSA", hashes.SHA224(), hashes.SHA224()),
+        ("EC", "RSA", hashes.SHA384(), hashes.SHA384()),
+        ("EC", "DSA", hashes.SHA224(), hashes.SHA224()),
+        ("DSA", "DSA", hashes.SHA224(), hashes.SHA224()),
+        ("Ed448", "Ed25519", None, None),
+        ("ML-DSA-65", "Ed448", None, None),
+        # CA does not use an algorithm, but the signer does
+        ("Ed25519", "RSA", hashes.SHA512(), None),
+        ("Ed448", "EC", hashes.SHA512(), None),
+        ("ML-DSA-44", "DSA", hashes.SHA256(), None),
+        ("ML-DSA-65", "RSA", hashes.SHA512(), None),
+        ("ML-DSA-87", "EC", hashes.SHA512(), None),
+        # CA uses an algorithm, but the signer does not: use the default from the settings
+        ("RSA", "Ed448", None, hashes.SHA3_256()),
+        ("RSA", "ML-DSA-65", None, hashes.SHA3_256()),
+        ("EC", "Ed25519", None, hashes.SHA3_256()),
+        ("EC", "ML-DSA-65", None, hashes.SHA3_256()),
+        ("DSA", "Ed448", None, hashes.SHA224()),
+        ("DSA", "ML-DSA-65", None, hashes.SHA224()),
+        # DSA does not support all algorithms used by RSA/EC signers: use the default from the settings
+        ("DSA", "RSA", hashes.SHA512(), hashes.SHA224()),
+        ("DSA", "EC", hashes.SHA256(), hashes.SHA224()),
+    ),
+)
+def test_default_signing_algorithm_with_signer(
+    settings: Settings,
+    subject: x509.Name,
+    key_type: ParsableKeyType,
+    signer_key_type: ParsableKeyType,
+    algorithm: SignatureHashAlgorithm | None,
+    expected: SignatureHashAlgorithm | None,
+) -> None:
+    """Test the default signing algorithm for intermediate CAs."""
+    # Use distinct values to make sure that the correct setting is used.
+    settings.CA_DEFAULT_SIGNATURE_HASH_ALGORITHM = "SHA3/256"
+    settings.CA_DEFAULT_DSA_SIGNATURE_HASH_ALGORITHM = "SHA-224"
+
+    ca = create_ca_signed_by(subject, key_type, signer_key_type, algorithm)
+    assert ca.key_type == key_type
+    assert ca.algorithm == algorithm
+    assert ca.default_signing_algorithm == expected
 
 
 def test_bundle_as_pem(root: CertificateAuthority, child: CertificateAuthority) -> None:

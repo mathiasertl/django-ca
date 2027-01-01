@@ -83,6 +83,9 @@ Python API
   :py:func:`~django_ca.pydantic.validators.key_size_validator` and
   :py:data:`~django_ca.pydantic.type_aliases.KeySizeInt` instead (see `#338
   <https://github.com/mathiasertl/django-ca/issues/338>`_).
+* Add :py:attr:`CertificateAuthority.default_signing_algorithm
+  <django_ca.models.CertificateAuthority.default_signing_algorithm>`, the hash algorithm a certificate
+  authority uses by default when signing (see `#330 <https://github.com/mathiasertl/django-ca/issues/330>`_).
 
 *****
 Views

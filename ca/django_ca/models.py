@@ -39,7 +39,7 @@ from cryptography.hazmat.primitives.asymmetric.types import CertificateIssuerPub
 from cryptography.hazmat.primitives.asymmetric.utils import Prehashed
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from cryptography.x509 import ocsp
-from cryptography.x509.oid import ExtensionOID, NameOID
+from cryptography.x509.oid import ExtensionOID, NameOID, SignatureAlgorithmOID
 
 from django.conf import settings
 from django.core.cache import cache
@@ -114,6 +114,15 @@ if typing.TYPE_CHECKING:
     from django_stubs_ext.db.models import manager
 
 log = logging.getLogger(__name__)
+
+# Signature algorithms used when signing with a DSA key.
+DSA_SIGNATURE_ALGORITHM_OIDS = (
+    SignatureAlgorithmOID.DSA_WITH_SHA1,
+    SignatureAlgorithmOID.DSA_WITH_SHA224,
+    SignatureAlgorithmOID.DSA_WITH_SHA256,
+    SignatureAlgorithmOID.DSA_WITH_SHA384,
+    SignatureAlgorithmOID.DSA_WITH_SHA512,
+)
 
 
 def acme_slug() -> str:
@@ -745,6 +754,38 @@ class CertificateAuthority(X509CertMixin):  # type: ignore[django-manager-missin
             if isinstance(pub, public_key_type):
                 return key_type
         raise ValueError(f"{pub}: Unknown key type.")  # pragma: no cover
+
+    @property
+    def default_signing_algorithm(self) -> SignatureHashAlgorithm | None:
+        """The default hash algorithm to use when this certificate authority signs something.
+
+        The value is ``None`` if the private key does not use a hash algorithm for signing (Ed25519, Ed448 and
+        ML-DSA keys).
+
+        This is different from :py:attr:`~django_ca.models.X509CertMixin.algorithm`, which is the hash
+        algorithm that was used to sign the certificate *of* this certificate authority (RFC 5280, section
+        4.1.1.2). For intermediate certificate authorities, that value depends on the key of the parent, so it
+        cannot be used if the parent has a different kind of key. The default from
+        :ref:`settings-ca-default-signature-hash-algorithm` (RSA and EC keys) or
+        :ref:`settings-ca-default-dsa-signature-hash-algorithm` (DSA keys) is used in this case.
+
+        .. versionadded:: 4.0.0
+        """
+        key_type = self.key_type
+        if key_type in constants.FIXED_PARAMETER_KEY_TYPES:
+            return None
+
+        if key_type == "DSA":
+            # Only use the hash algorithm of the certificate if it was also signed with a DSA key. Hash
+            # algorithms commonly used with RSA/EC keys (e.g. SHA-512) are not supported for DSA signatures.
+            if self.pub.loaded.signature_algorithm_oid in DSA_SIGNATURE_ALGORITHM_OIDS:
+                return self.algorithm
+            return model_settings.get_default_dsa_signature_hash_algorithm()
+
+        # The algorithm is None if the parent has a key that does not use a hash algorithm.
+        if self.algorithm is None:
+            return model_settings.get_default_signature_hash_algorithm()
+        return self.algorithm
 
     def generate_crls(self, key_backend_options: BaseModel, force: bool = False) -> None:
         """Generate certificate revocation lists (CRLs) for this certificate authority.
