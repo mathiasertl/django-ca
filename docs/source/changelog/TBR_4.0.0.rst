@@ -66,7 +66,8 @@ No changes yet.
 Dependencies
 ************
 
-No changes yet.
+* **BACKWARDS INCOMPATIBLE:** Dropped support for ``pydantic~=2.13.0`` (fixes `#359
+  <https://github.com/mathiasertl/django-ca/issues/359>`_).
 
 *******************
 Deprecation notices

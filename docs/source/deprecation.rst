@@ -10,7 +10,6 @@ This page shows
 
 * Support for Python 3.11 will be dropped.
 * Support for ``Django~=6.0.0`` will be dropped.
-* Support ``pydantic~=2.13.0`` will be dropped.
 * Support for ``cryptography~=50.0`` will be dropped.
 * Support for DSA keys will be dropped.
 * The defaults for :ref:`CA_DEFAULT_EXPIRES <settings-ca-default-expires>` and :ref:`CA_ACME_MAX_CERT_VALIDITY

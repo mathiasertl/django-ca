@@ -193,4 +193,4 @@ tox -e faketime    # faketime -f +100y pytest --no-selenium
 tox -e pkg         # uv build
 ```
 
-Matrix: `py311-315 × dj5.2/6.0/6.1 × cg50/51 × pydantic2.13/2.14`. Requires `tox-uv`.
+Matrix: `py311-315 × dj5.2/6.0/6.1 × cg50/51 × pydantic2.14`. Requires `tox-uv`.
