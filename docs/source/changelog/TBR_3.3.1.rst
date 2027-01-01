@@ -24,6 +24,13 @@ ACMEv2
   <https://github.com/mathiasertl/django-ca/security/advisories/GHSA-2x54-7442-r4q9>`_). Clients that follow
   `RFC 8555, section 6.2 <https://www.rfc-editor.org/rfc/rfc8555#section-6.2>`_ are not affected.
 
+*************
+Docker images
+*************
+
+* Fix the missing artifact attestation for images on Docker Hub (fixes `#356
+  <https://github.com/mathiasertl/django-ca/issues/356>`_).
+
 **************
 Python package
 **************
