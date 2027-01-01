@@ -29,7 +29,6 @@ configuration:
       COMPOSE_DIR: "ca/"
       CA_HOSTNAME: webserver
       DHPARAM_BITS: "2048"
-      DOCKER_IMAGE_VARIANT: debian
       LETSENCRYPT_ARCHIVE_DIR: ./letsencrypt/archive
       LETSENCRYPT_LIVE_DIR: ./letsencrypt/live
       LETSENCRYPT_DIR: ./letsencrypt/live/webserver/
@@ -91,7 +90,7 @@ parts:
           {% if DOCKER_TAG -%}
             echo {{ DOCKER_TAG }}
           {%- else -%}
-            {{ orig_cwd }}/dev.py tutorial-helpers get-docker-tag --variant {{ DOCKER_IMAGE_VARIANT }}
+            {{ orig_cwd }}/dev.py tutorial-helpers get-docker-tag
           {%- endif %}
         run:
           show_output: false
@@ -100,7 +99,7 @@ parts:
       - command: |
           {% if BUILD_IMAGE == "y" -%}
             docker build \
-              -f {{ orig_cwd }}/Dockerfile{% if DOCKER_IMAGE_VARIANT == "alpine" %}.alpine{% endif %} \
+              -f {{ orig_cwd }}/Dockerfile \
               -t {{ DOCKER_TAG }} \
               --build-arg DJANGO_CA_VERSION={{ RELEASE }} \
               --build-arg COVERAGE_ARGS="--no-cov" \
