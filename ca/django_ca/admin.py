@@ -716,6 +716,9 @@ class CertificateAdmin(DjangoObjectActions, CertificateMixin[Certificate], Certi
         return data
 
     def has_add_permission(self, request: HttpRequest) -> bool:
+        if not super().has_add_permission(request):
+            return False
+
         # Only grant add permissions if there is at least one usable CA
         for ca in CertificateAuthority.objects.usable():
             if ca.is_usable():
