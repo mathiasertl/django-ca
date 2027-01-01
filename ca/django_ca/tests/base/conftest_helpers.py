@@ -344,9 +344,6 @@ def generate_hsm_ca_fixture(
         hsm_backend: HSMBackend,
         subject: x509.Name,
     ) -> CertificateAuthority:  # pragma: hsm
-        if key_type in settings.PKCS11_EXCLUDE_KEY_TYPES:  # pragma: no cover
-            pytest.xfail(f"{key_type}: Algorithm not supported on this platform.")
-
         name = f"hsm_{key_type}_ca".lower()
         key_backend_options = HSMCreatePrivateKeyOptions(
             user_pin=hsm_backend.user_pin, key_label=name, key_type=key_type, elliptic_curve=None

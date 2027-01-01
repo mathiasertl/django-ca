@@ -1127,9 +1127,6 @@ def test_hsm_backend(
     ca_name: str, rfc4514_subject: str, key_type: ParsableKeyType, subject: x509.Name
 ) -> None:
     """Basic test for creating a key in the HSM."""
-    if key_type in settings.PKCS11_EXCLUDE_KEY_TYPES:
-        pytest.xfail(f"{key_type}: Key type not supported on this platform.")
-
     ca = init_ca_e2e(
         ca_name,
         rfc4514_subject,
@@ -1269,9 +1266,6 @@ def test_hsm_with_hash_algorithms(
 @pytest.mark.hsm
 def test_hsm_with_ec_options(ca_name: str, ec_curve: EllipticCurveName) -> None:
     """Basic test for creating a key in the HSM."""
-    if ec_curve in settings.PKCS11_EXCLUDE_ELLIPTIC_CURVES:
-        pytest.xfail(f"{ec_curve}: Algorithm not supported on this platform.")
-
     ca = init_ca(
         ca_name,
         key_type="EC",
