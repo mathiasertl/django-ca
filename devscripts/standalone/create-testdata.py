@@ -139,7 +139,7 @@ if args.env != "frontend":
     rsa_root = CertificateAuthority.objects.init(
         "rsa.example.com",
         key_backend,
-        StoragesCreatePrivateKeyOptions(key_type="RSA", password=None, path="ca", key_size=2048),
+        StoragesCreatePrivateKeyOptions(key_type="RSA", password=None, path="ca", key_size=3072),
         subject=cn("rsa.example.com"),
         not_after=not_after,
     )

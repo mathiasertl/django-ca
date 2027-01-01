@@ -45,7 +45,12 @@ from ca.settings_utils import (
     update_database_setting_from_environment,
 )
 from django_ca import conf
-from django_ca.conf import CertificateRevocationListProfile, KeyBackendConfigurationModel, model_settings
+from django_ca.conf import (
+    CertificateRevocationListProfile,
+    KeyBackendConfigurationModel,
+    SettingsModel,
+    model_settings,
+)
 from django_ca.pydantic import KeyUsageModel, NameModel
 from django_ca.pydantic.profile import ProfileConfigurationModel
 from django_ca.tests.base.assertions import assert_improperly_configured
@@ -634,9 +639,26 @@ def test_ca_default_ocsp_key_backend_is_not_configured(settings: Settings) -> No
 
 
 def test_ca_default_key_size_with_larger_ca_min_key_size(settings: Settings) -> None:
-    """Test error when ``A_DEFAULT_KEY_SIZE`` is smaller than minimum key size."""
-    with assert_improperly_configured("CA_DEFAULT_KEY_SIZE cannot be lower then 8192"):
+    """Test error when ``CA_DEFAULT_KEY_SIZE`` is smaller than minimum key size."""
+    with assert_improperly_configured(
+        r"CA_DEFAULT_KEY_SIZE \(2048\) cannot be lower than CA_MIN_KEY_SIZE \(8192\)\. "
+        r"Raise CA_DEFAULT_KEY_SIZE or lower CA_MIN_KEY_SIZE\."
+    ):
         settings.CA_MIN_KEY_SIZE = 8192
+
+
+def test_ca_default_key_size_with_default_ca_min_key_size() -> None:
+    """Test error when ``CA_DEFAULT_KEY_SIZE`` is smaller than the default for ``CA_MIN_KEY_SIZE``."""
+    msg = r"CA_DEFAULT_KEY_SIZE \(2048\) cannot be lower than CA_MIN_KEY_SIZE \(3072\)\."
+    with pytest.raises(ValueError, match=msg):
+        SettingsModel.model_validate({"CA_DEFAULT_KEY_SIZE": 2048})
+
+
+def test_key_size_defaults() -> None:
+    """Test the defaults for ``CA_DEFAULT_KEY_SIZE`` and ``CA_MIN_KEY_SIZE``."""
+    model = SettingsModel.model_validate({})
+    assert model.CA_DEFAULT_KEY_SIZE == 4096
+    assert model.CA_MIN_KEY_SIZE == 3072
 
 
 @pytest.mark.parametrize("key_size", (2048, 3072, 4096, 5120))

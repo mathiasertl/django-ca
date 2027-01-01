@@ -347,7 +347,7 @@ class SettingsModel(BaseModel):
         default_factory=dict, description="The backends available to store private keys."
     )
     CA_MIN_KEY_SIZE: KeySizeInt = Field(
-        default=2048,
+        default=3072,
         description="The minimum key size for new CAs (only used for CAs based on RSA or DSA).",
     )
     CA_NOTIFICATION_DAYS: tuple[
@@ -494,7 +494,10 @@ class SettingsModel(BaseModel):
     def check_min_key_size(self) -> "SettingsModel":
         """Validate that the minimum key size is not larger than the default key size."""
         if self.CA_MIN_KEY_SIZE > self.CA_DEFAULT_KEY_SIZE:
-            raise ValueError(f"CA_DEFAULT_KEY_SIZE cannot be lower then {self.CA_MIN_KEY_SIZE}")
+            raise ValueError(
+                f"CA_DEFAULT_KEY_SIZE ({self.CA_DEFAULT_KEY_SIZE}) cannot be lower than CA_MIN_KEY_SIZE "
+                f"({self.CA_MIN_KEY_SIZE}). Raise CA_DEFAULT_KEY_SIZE or lower CA_MIN_KEY_SIZE."
+            )
         return self
 
     @model_validator(mode="after")

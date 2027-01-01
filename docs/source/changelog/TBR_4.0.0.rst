@@ -6,6 +6,12 @@
 Settings
 ********
 
+* **BACKWARDS INCOMPATIBLE:** The default for :ref:`settings-ca-min-key-size` was raised from ``2048`` to
+  ``3072`` (fixes `#338 <https://github.com/mathiasertl/django-ca/issues/338>`_). This applies to new CAs with
+  RSA or DSA keys, existing CAs with a smaller key continue to work.
+
+  If you set :ref:`settings-ca-default-key-size` to ``2048`` (or ``1024``), **django-ca** will no longer start
+  unless you raise it to at least ``3072``, or also set :ref:`settings-ca-min-key-size` to the same value.
 * :ref:`settings-ca-default-key-size` and :ref:`settings-ca-min-key-size` now accept any multiple of 1024,
   e.g. ``3072``. Previously, the values had to be a power of two (see `#338
   <https://github.com/mathiasertl/django-ca/issues/338>`_).

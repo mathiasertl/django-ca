@@ -331,7 +331,13 @@ CA_KEY_BACKENDS
 CA_MIN_KEY_SIZE
    .. pydantic-setting:: CA_MIN_KEY_SIZE
 
-   The value must be a multiple of 1024 (e.g. ``3072``, ``4096``, ...).
+   The value must be a multiple of 1024 (e.g. ``3072``, ``4096``, ...) and not be larger than
+   :ref:`settings-ca-default-key-size`. The minimum only applies to new CAs, existing CAs with a smaller key
+   continue to work.
+
+   .. versionchanged:: 4.0.0
+
+      The default was raised from ``2048`` to ``3072``.
 
 .. _settings-ca-notification-days:
 
