@@ -35,7 +35,7 @@ from django_ca.models import AcmeAccount, CertificateAuthority, acme_slug as mak
 from django_ca.tests.acme.views.assertions import assert_acme_response, assert_malformed
 from django_ca.tests.acme.views.base import AcmeWithAccountViewTestCaseMixin
 from django_ca.tests.acme.views.constants import THUMBPRINT
-from django_ca.tests.acme.views.utils import absolute_acme_uri, get_nonce
+from django_ca.tests.acme.views.utils import absolute_acme_uri, get_nonce, sign_with_unprotected_fields
 from django_ca.tests.base.constants import CERT_DATA, TIMESTAMPS
 from django_ca.tests.base.utils import root_reverse
 
@@ -268,6 +268,20 @@ def test_inner_jws_no_jwk(
     )
     resp = client.post(url, json.dumps(outer_jws.to_json()), content_type="application/jose+json")
     assert_malformed(resp, root, "Inner JWS must use JWK for the new key.")
+
+
+@pytest.mark.usefixtures("account")
+@pytest.mark.parametrize("fields", ({"url"}, {"alg"}, {"jwk"}))
+def test_inner_jws_unprotected_header(
+    client: Client, url: str, root: CertificateAuthority, kid: str, account_slug: str, fields: set[str]
+) -> None:
+    """Malformed when the inner JWS has fields in the unprotected header, as they are not signed."""
+    account_url = absolute_acme_uri(":acme-account", serial=root.serial, slug=account_slug)
+    sign = sign_with_unprotected_fields(fields, inner_only=True)
+    with mock.patch("acme.jws.Signature.sign", spec_set=True, side_effect=sign):
+        resp = key_change_request(client, url, root, kid, account_url)
+    assert_malformed(resp, root, "Inner JWS must not use the unprotected header.")
+    assert AcmeAccount.objects.get(slug=account_slug).thumbprint == THUMBPRINT
 
 
 @pytest.mark.usefixtures("account")
