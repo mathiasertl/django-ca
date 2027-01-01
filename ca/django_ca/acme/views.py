@@ -362,6 +362,11 @@ class AcmeBaseView(AcmeGetNonceViewMixin, View, metaclass=abc.ABCMeta):
         except (jose.errors.DeserializationError, TypeError):
             return AcmeResponseMalformed(detail="Could not parse JWS token.")
 
+        # RFC 8555, 6.2: "The JWS Unprotected Header MUST NOT be used". It is not covered by the signature,
+        # but its fields would be part of the combined header used below.
+        if self.jws.signature.header.not_omitted():
+            return AcmeResponseMalformed(detail="JWS must not use the unprotected header.")
+
         combined: acme.jws.Header = self.jws.signature.combined
         assert isinstance(combined, acme.jws.Header)
         if combined.jwk and combined.kid:
@@ -1332,6 +1337,10 @@ class AcmeKeyChangeView(AcmeBaseView):
             assert isinstance(inner_jws, JWS)
         except (jose.errors.DeserializationError, TypeError):
             return AcmeResponseMalformed(detail="Could not parse inner JWS.")
+
+        # RFC 8555, 6.2 also applies to the inner JWS (see AcmeBaseView.post()).
+        if inner_jws.signature.header.not_omitted():
+            return AcmeResponseMalformed(detail="Inner JWS must not use the unprotected header.")
 
         inner_combined: Header = inner_jws.signature.combined
         assert isinstance(inner_combined, Header)

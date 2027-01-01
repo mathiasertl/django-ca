@@ -30,6 +30,11 @@ Settings
 ACMEv2
 ******
 
+* **Security:** Reject requests that use the unprotected JWS header, including the inner JWS of a key change.
+  Fields in this header are not signed, so they could be replaced in a captured request
+  (`GHSA-2x54-7442-r4q9
+  <https://github.com/mathiasertl/django-ca/security/advisories/GHSA-2x54-7442-r4q9>`_). Clients that follow
+  `RFC 8555, section 6.2 <https://www.rfc-editor.org/rfc/rfc8555#section-6.2>`_ are not affected.
 * Add support for issuing certificates for :ref:`ML-DSA keys <cli_cas_ml_dsa>` (fixes `#332
   <https://github.com/mathiasertl/django-ca/issues/332>`_).
 * Return an ``unauthorized`` error instead of an internal server error if a revocation request is signed with

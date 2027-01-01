@@ -107,3 +107,20 @@ def acme_request(
 
     jws = acme.jws.JWS.sign(payload, key, jose.jwa.RS256, nonce=nonce, url=absolute_acme_uri(uri), kid=kid)
     return acme_post(client, uri, jws.to_json(), **post_kwargs)
+
+
+def sign_with_unprotected_fields(
+    fields: set[str], inner_only: bool = False
+) -> Callable[..., acme.jws.Signature]:
+    """Get a replacement for ``acme.jws.Signature.sign()`` that moves `fields` to the unprotected header.
+
+    If `inner_only` is ``True``, only a JWS without a nonce (= the inner JWS of a key change) is modified.
+    """
+    sign = acme.jws.Signature.sign
+
+    def wrapper(*args: Any, **kwargs: Any) -> acme.jws.Signature:  # noqa: ANN401
+        if inner_only is False or kwargs["nonce"] is None:
+            kwargs["protect"] -= fields
+        return sign(*args, **kwargs)  # type: ignore[no-any-return]  # False positive
+
+    return wrapper
