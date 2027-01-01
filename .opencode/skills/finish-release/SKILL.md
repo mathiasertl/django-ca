@@ -57,8 +57,7 @@ workflow fails, so do this first. It needs no issue and no pull request.
    (security) updates.
 3. Reduce the matrices in `.github/workflows/` (`tests.yml`, `docker.yml`, `mariadb.yml` and `postgres.yml`) to
    one version each: the newest Python, cryptography and pydantic, but the **LTS** version of Django.
-4. Add `- "release/*"` to `on.push.branches` in `docker.yml`. Images are only published for tags.
-5. Check the result:
+4. Check the result:
 
    ```bash
    export DJANGO_CA_SECRET_KEY=dummy
@@ -68,7 +67,7 @@ workflow fails, so do this first. It needs no issue and no pull request.
    git diff 3.3.0 --stat      # only pyproject.toml, uv.lock and .github/workflows/
    ```
 
-6. Show the changes and wait for approval. Then commit (`prepare release branch for 3.3.0`), push with
+5. Show the changes and wait for approval. Then commit (`prepare release branch for 3.3.0`), push with
    `git push -u origin release/3.3.0` and watch CI for the branch.
 
 ## 3. Start the next version

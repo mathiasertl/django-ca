@@ -148,8 +148,6 @@ Note that the release branch solely exists to update Docker images on a regular 
 
 * Reduce the build matrix in ``.github/workflows/``: Run ``./dev.py validate state --release-branch`` and fix
   errors.
-* Add ``release/*`` to the branches in ``.github/workflows/docker.yml``, so that Docker images are also built
-  (but not published) for the release branch.
 * Push that branch.
 
 ***************
