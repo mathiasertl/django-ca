@@ -23,6 +23,21 @@ ACMEv2
   (`GHSA-2x54-7442-r4q9
   <https://github.com/mathiasertl/django-ca/security/advisories/GHSA-2x54-7442-r4q9>`_). Clients that follow
   `RFC 8555, section 6.2 <https://www.rfc-editor.org/rfc/rfc8555#section-6.2>`_ are not affected.
+* **Security:** Requests with a private key in the JWS header are now rejected before the key is processed.
+  Previously, such requests could be used to exhaust CPU resources without authentication. See the `josepy
+  advisory <https://github.com/certbot/josepy/security/advisories/GHSA-9vrr-mv4r-2xhg>`_ for details (see
+  `#344 <https://github.com/mathiasertl/django-ca/issues/344>`_).
+* **Security:** A private key in the ``oldKey`` field of a request to change an account key is now also rejected
+  before the key is processed (see `#344 <https://github.com/mathiasertl/django-ca/issues/344>`_).
+
+************
+Dependencies
+************
+
+* Add support for Python 3.15.
+* Add support for ``pydantic~=2.14.0``.
+* **BACKWARDS INCOMPATIBLE:** ``acme>=5.12`` and ``josepy>=2.4.0`` are now required (see `#344
+  <https://github.com/mathiasertl/django-ca/issues/344>`_).
 
 *************
 Docker images
