@@ -6,7 +6,9 @@
 Settings
 ********
 
-No changes yet.
+* :ref:`settings-ca-default-key-size` and :ref:`settings-ca-min-key-size` now accept any multiple of 1024, e.g.
+  ``3072``. Previously, the values had to be a power of two (see `#338
+  <https://github.com/mathiasertl/django-ca/issues/338>`_).
 
 ******
 ACMEv2

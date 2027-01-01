@@ -39,8 +39,8 @@ from django_ca.pydantic.type_aliases import (
     AnnotatedEllipticCurveName,
     AnnotatedSignatureHashAlgorithmName,
     CertificateRevocationListReasonCode,
+    KeySizeInt,
     PositiveTimedelta,
-    PowerOfTwoInt,
     Serial,
     UniqueElementsTuple,
 )
@@ -288,10 +288,10 @@ class SettingsModel(BaseModel):
         examples=[timedelta(days=45), 45],
     )
     CA_DEFAULT_HOSTNAME: str | None = Field(default=None, examples=["ca.example.com"])
-    CA_DEFAULT_KEY_SIZE: Annotated[PowerOfTwoInt, Ge(1024)] = Field(
+    CA_DEFAULT_KEY_SIZE: KeySizeInt = Field(
         default=4096,
         description="The default key size for new RSA and DSA based CAs. "
-        "Value must be at least ``1024`` and a power of two (e.g. ``2048`` or ``4096``).",
+        "Value must be a multiple of 1024 (e.g. ``3072`` or ``4096``).",
         examples=[8192],
     )
     CA_DEFAULT_NAME_ORDER: UniqueElementsTuple[
@@ -346,7 +346,7 @@ class SettingsModel(BaseModel):
     CA_KEY_BACKENDS: dict[str, KeyBackendConfigurationModel] = Field(
         default_factory=dict, description="The backends available to store private keys."
     )
-    CA_MIN_KEY_SIZE: Annotated[PowerOfTwoInt, Ge(1024)] = Field(
+    CA_MIN_KEY_SIZE: KeySizeInt = Field(
         default=2048,
         description="The minimum key size for new CAs (only used for CAs based on RSA or DSA).",
     )

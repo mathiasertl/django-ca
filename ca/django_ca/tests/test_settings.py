@@ -639,6 +639,23 @@ def test_ca_default_key_size_with_larger_ca_min_key_size(settings: Settings) -> 
         settings.CA_MIN_KEY_SIZE = 8192
 
 
+@pytest.mark.parametrize("key_size", (2048, 3072, 4096, 5120))
+def test_key_size_settings(settings: Settings, key_size: int) -> None:
+    """Test valid values for ``CA_DEFAULT_KEY_SIZE`` and ``CA_MIN_KEY_SIZE``."""
+    settings.CA_DEFAULT_KEY_SIZE = key_size
+    assert model_settings.CA_DEFAULT_KEY_SIZE == key_size
+    settings.CA_MIN_KEY_SIZE = key_size
+    assert model_settings.CA_MIN_KEY_SIZE == key_size
+
+
+@pytest.mark.parametrize("setting", ("CA_DEFAULT_KEY_SIZE", "CA_MIN_KEY_SIZE"))
+@pytest.mark.parametrize("key_size", (-1024, 0, 512, 2049, 3000))
+def test_key_size_settings_with_invalid_values(settings: Settings, setting: str, key_size: int) -> None:
+    """Test invalid values for ``CA_DEFAULT_KEY_SIZE`` and ``CA_MIN_KEY_SIZE``."""
+    with assert_improperly_configured(rf"{setting}\n.*{key_size}: Must be a positive multiple of 1024"):
+        setattr(settings, setting, key_size)
+
+
 def test_ca_default_name_order(settings: Settings) -> None:
     """Test variant values that can be used for a default name."""
     settings.CA_DEFAULT_NAME_ORDER = ("dnQualifier", "2.5.4.6", NameOID.COMMON_NAME)

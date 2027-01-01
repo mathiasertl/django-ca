@@ -740,6 +740,19 @@ def test_rsa_with_3072_bit_key(ca_name: str, rfc4514_subject: str, key_backend: 
 
 @pytest.mark.django_db
 @pytest.mark.usefixtures("tmpcadir", "mock_tasks")
+def test_default_key_size_from_settings(
+    settings: Settings, ca_name: str, rfc4514_subject: str, key_backend: StoragesBackend
+) -> None:
+    """Test that ``CA_DEFAULT_KEY_SIZE`` is used, with a value that is not a power of two."""
+    settings.CA_DEFAULT_KEY_SIZE = 3072
+    ca = init_ca_e2e(ca_name, rfc4514_subject)
+    key = key_backend.get_key(ca, use_options)
+    assert isinstance(key, RSAPrivateKey)
+    assert key.key_size == 3072
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("tmpcadir", "mock_tasks")
 def test_dsa(ca_name: str, key_backend: StoragesBackend) -> None:
     """Test creating a certificate authority with a DSA private key."""
     with assert_create_ca_signals() as (_pre, post):

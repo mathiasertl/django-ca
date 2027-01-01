@@ -185,7 +185,7 @@ CA_DEFAULT_HOSTNAME
 CA_DEFAULT_KEY_SIZE
     .. pydantic-setting:: CA_DEFAULT_KEY_SIZE
 
-    The value must be a power of two (e.g. ``2048``, ``4096``, ...) and no lower then ``1024``.
+    The value must be a multiple of 1024 (e.g. ``3072``, ``4096``, ...).
 
 .. _settings-ca-default-name-order:
 
@@ -331,7 +331,7 @@ CA_KEY_BACKENDS
 CA_MIN_KEY_SIZE
    .. pydantic-setting:: CA_MIN_KEY_SIZE
 
-   The value must be a power of two (e.g. ``2048``, ``4096``, ...) and no lower then ``1024``.
+   The value must be a multiple of 1024 (e.g. ``3072``, ``4096``, ...).
 
 .. _settings-ca-notification-days:
 
