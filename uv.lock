@@ -13,7 +13,6 @@ resolution-markers = [
 ]
 conflicts = [[
     { package = "django-ca", group = "django5-2" },
-    { package = "django-ca", group = "django6-0" },
     { package = "django-ca", group = "django6-1" },
     { package = "django-ca", group = "djangolts" },
 ]]
@@ -921,35 +920,13 @@ resolution-markers = [
     "python_full_version < '3.11.5'",
 ]
 dependencies = [
-    { name = "asgiref", marker = "python_full_version < '3.12' or extra == 'group-9-django-ca-django5-2' or extra == 'group-9-django-ca-djangolts' or (extra == 'group-9-django-ca-django6-0' and extra == 'group-9-django-ca-django6-1')" },
-    { name = "sqlparse", marker = "python_full_version < '3.12' or extra == 'group-9-django-ca-django5-2' or extra == 'group-9-django-ca-djangolts' or (extra == 'group-9-django-ca-django6-0' and extra == 'group-9-django-ca-django6-1')" },
-    { name = "tzdata", marker = "python_full_version < '3.12' and sys_platform == 'win32' or sys_platform == 'win32' and (extra == 'group-9-django-ca-django5-2' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django5-2' and (extra == 'group-9-django-ca-django6-0' or extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-0' and (extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-1' and extra == 'group-9-django-ca-djangolts'" },
+    { name = "asgiref", marker = "python_full_version < '3.12' or extra == 'group-9-django-ca-django5-2' or extra == 'group-9-django-ca-djangolts'" },
+    { name = "sqlparse", marker = "python_full_version < '3.12' or extra == 'group-9-django-ca-django5-2' or extra == 'group-9-django-ca-djangolts'" },
+    { name = "tzdata", marker = "python_full_version < '3.12' and sys_platform == 'win32' or sys_platform == 'win32' and (extra == 'group-9-django-ca-django5-2' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django5-2' and (extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-1' and extra == 'group-9-django-ca-djangolts'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/f3/8d/6acf296dc3bbc421d0f6b763aea6921083ae531e1c9a2b6840c1c8f3ce21/django-5.2.20.tar.gz", hash = "sha256:37a2895b4039ad388ffc8fb62603aba497b0c2fe884eb40ead3e8ad7a3ccad57", size = 10975285, upload-time = "2026-12-02T12:55:10.943Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/57/23/f91e3911198229e639be6984c690dba7aef21c05f72390ebc5d517c01f8b/django-5.2.20-py3-none-any.whl", hash = "sha256:3b06f7a4843dea6bc14e33daf2044a40dc6df8c2105765ea03a29c64b61be0e0", size = 8320051, upload-time = "2026-12-02T12:55:05.219Z" },
-]
-
-[[package]]
-name = "django"
-version = "6.0.11"
-source = { registry = "https://pypi.org/simple" }
-resolution-markers = [
-    "python_full_version >= '3.15' and platform_python_implementation != 'PyPy'",
-    "python_full_version >= '3.13' and python_full_version < '3.15' and platform_python_implementation != 'PyPy'",
-    "python_full_version == '3.12.*' and platform_python_implementation != 'PyPy'",
-    "python_full_version >= '3.15' and platform_python_implementation == 'PyPy'",
-    "python_full_version >= '3.13' and python_full_version < '3.15' and platform_python_implementation == 'PyPy'",
-    "python_full_version == '3.12.*' and platform_python_implementation == 'PyPy'",
-]
-dependencies = [
-    { name = "asgiref", marker = "python_full_version >= '3.12' and extra == 'group-9-django-ca-django6-0' or extra == 'group-9-django-ca-django5-2' and (extra == 'group-9-django-ca-django6-0' or extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-0' and (extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-1' and extra == 'group-9-django-ca-djangolts'" },
-    { name = "sqlparse", marker = "python_full_version >= '3.12' and extra == 'group-9-django-ca-django6-0' or extra == 'group-9-django-ca-django5-2' and (extra == 'group-9-django-ca-django6-0' or extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-0' and (extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-1' and extra == 'group-9-django-ca-djangolts'" },
-    { name = "tzdata", marker = "python_full_version >= '3.12' and sys_platform == 'win32' and extra == 'group-9-django-ca-django6-0' or extra == 'group-9-django-ca-django5-2' and (extra == 'group-9-django-ca-django6-0' or extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-0' and (extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-1' and extra == 'group-9-django-ca-djangolts'" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/23/db/6a03c235af2b298c5b3c56932629813e42170da8849132bda9938a392d37/django-6.0.11.tar.gz", hash = "sha256:54959d52de552eca94266c7d1ca5eff780245457432b0e8c4b26d43637bbc04e", size = 11021200, upload-time = "2026-12-02T12:54:49.499Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/1b/dc/2ab1a854fe68dc801e932416b4187e6b1a83243b7329ec1307124ebab8c4/django-6.0.11-py3-none-any.whl", hash = "sha256:409d1ecf060c390f3538f782bfdd89c459152f477b530eb0285d1e73d17561ed", size = 8381331, upload-time = "2026-12-02T12:54:43.842Z" },
 ]
 
 [[package]]
@@ -965,9 +942,9 @@ resolution-markers = [
     "python_full_version == '3.12.*' and platform_python_implementation == 'PyPy'",
 ]
 dependencies = [
-    { name = "asgiref", marker = "python_full_version >= '3.12' and extra != 'group-9-django-ca-django5-2' and extra != 'group-9-django-ca-django6-0' and extra != 'group-9-django-ca-djangolts' or extra == 'group-9-django-ca-django5-2' and (extra == 'group-9-django-ca-django6-0' or extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-0' and (extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-1' and extra == 'group-9-django-ca-djangolts'" },
-    { name = "sqlparse", marker = "python_full_version >= '3.12' and extra != 'group-9-django-ca-django5-2' and extra != 'group-9-django-ca-django6-0' and extra != 'group-9-django-ca-djangolts' or extra == 'group-9-django-ca-django5-2' and (extra == 'group-9-django-ca-django6-0' or extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-0' and (extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-1' and extra == 'group-9-django-ca-djangolts'" },
-    { name = "tzdata", marker = "python_full_version >= '3.12' and sys_platform == 'win32' and extra != 'group-9-django-ca-django5-2' and extra != 'group-9-django-ca-django6-0' and extra != 'group-9-django-ca-djangolts' or extra == 'group-9-django-ca-django5-2' and (extra == 'group-9-django-ca-django6-0' or extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-0' and (extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-1' and extra == 'group-9-django-ca-djangolts'" },
+    { name = "asgiref", marker = "python_full_version >= '3.12' and extra != 'group-9-django-ca-django5-2' and extra != 'group-9-django-ca-djangolts' or extra == 'group-9-django-ca-django5-2' and (extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-1' and extra == 'group-9-django-ca-djangolts'" },
+    { name = "sqlparse", marker = "python_full_version >= '3.12' and extra != 'group-9-django-ca-django5-2' and extra != 'group-9-django-ca-djangolts' or extra == 'group-9-django-ca-django5-2' and (extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-1' and extra == 'group-9-django-ca-djangolts'" },
+    { name = "tzdata", marker = "python_full_version >= '3.12' and sys_platform == 'win32' and extra != 'group-9-django-ca-django5-2' and extra != 'group-9-django-ca-djangolts' or extra == 'group-9-django-ca-django5-2' and (extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-1' and extra == 'group-9-django-ca-djangolts'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/24/ee/343918ea09635e6971a2ade48e3d5faf44a2fc26d5b2afc83aa818b66ecd/django-6.1.4.tar.gz", hash = "sha256:15426d60693e8d1cdeb73cbbb776a2222a6953cf9e16de32e303bd9581e3cbef", size = 11335413, upload-time = "2026-12-02T12:54:18.173Z" }
 wheels = [
@@ -982,9 +959,8 @@ dependencies = [
     { name = "acme" },
     { name = "asn1crypto" },
     { name = "cryptography" },
-    { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12' or extra == 'group-9-django-ca-django5-2' or extra == 'group-9-django-ca-djangolts' or (extra == 'group-9-django-ca-django6-0' and extra == 'group-9-django-ca-django6-1')" },
-    { name = "django", version = "6.0.11", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12' and extra == 'group-9-django-ca-django6-0' or extra == 'group-9-django-ca-django5-2' and (extra == 'group-9-django-ca-django6-0' or extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-0' and (extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-1' and extra == 'group-9-django-ca-djangolts'" },
-    { name = "django", version = "6.1.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12' and extra != 'group-9-django-ca-django5-2' and extra != 'group-9-django-ca-django6-0' and extra != 'group-9-django-ca-djangolts' or extra == 'group-9-django-ca-django5-2' and (extra == 'group-9-django-ca-django6-0' or extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-0' and (extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-1' and extra == 'group-9-django-ca-djangolts'" },
+    { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12' or extra == 'group-9-django-ca-django5-2' or extra == 'group-9-django-ca-djangolts'" },
+    { name = "django", version = "6.1.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12' and extra != 'group-9-django-ca-django5-2' and extra != 'group-9-django-ca-djangolts' or extra == 'group-9-django-ca-django5-2' and (extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-1' and extra == 'group-9-django-ca-djangolts'" },
     { name = "django-object-actions" },
     { name = "dnspython" },
     { name = "idna" },
@@ -1059,9 +1035,6 @@ dist = [
 ]
 django5-2 = [
     { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" } },
-]
-django6-0 = [
-    { name = "django", version = "6.0.11", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
 django6-1 = [
     { name = "django", version = "6.1.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
@@ -1174,7 +1147,6 @@ dev = [
 ]
 dist = [{ name = "hatch" }]
 django5-2 = [{ name = "django", specifier = "~=5.2.0" }]
-django6-0 = [{ name = "django", marker = "python_full_version >= '3.12'", specifier = "~=6.0.0" }]
 django6-1 = [{ name = "django", marker = "python_full_version >= '3.12'", specifier = "~=6.1.0" }]
 djangolts = [{ name = "django", specifier = "~=5.2.0" }]
 docs = [
@@ -1223,9 +1195,8 @@ name = "django-ninja"
 version = "1.8.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12' or extra == 'group-9-django-ca-django5-2' or extra == 'group-9-django-ca-djangolts' or (extra == 'group-9-django-ca-django6-0' and extra == 'group-9-django-ca-django6-1')" },
-    { name = "django", version = "6.0.11", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12' and extra == 'group-9-django-ca-django6-0' or extra == 'group-9-django-ca-django5-2' and (extra == 'group-9-django-ca-django6-0' or extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-0' and (extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-1' and extra == 'group-9-django-ca-djangolts'" },
-    { name = "django", version = "6.1.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12' and extra != 'group-9-django-ca-django5-2' and extra != 'group-9-django-ca-django6-0' and extra != 'group-9-django-ca-djangolts' or extra == 'group-9-django-ca-django5-2' and (extra == 'group-9-django-ca-django6-0' or extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-0' and (extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-1' and extra == 'group-9-django-ca-djangolts'" },
+    { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12' or extra == 'group-9-django-ca-django5-2' or extra == 'group-9-django-ca-djangolts'" },
+    { name = "django", version = "6.1.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12' and extra != 'group-9-django-ca-django5-2' and extra != 'group-9-django-ca-djangolts' or extra == 'group-9-django-ca-django5-2' and (extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-1' and extra == 'group-9-django-ca-djangolts'" },
     { name = "pydantic" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/8d/53/3453836e6246b5d4b0e55c36d2dfab4cad6091d08483bdc4505906a1197c/django_ninja-1.8.0.tar.gz", hash = "sha256:0f043a1aebd2c45e2a124a83e5bd0961491b18cdf81ea57c6abd80607b2c6ef8", size = 2347023, upload-time = "2026-11-08T10:52:03.703Z" }
@@ -1238,9 +1209,8 @@ name = "django-object-actions"
 version = "6.0.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12' or extra == 'group-9-django-ca-django5-2' or extra == 'group-9-django-ca-djangolts' or (extra == 'group-9-django-ca-django6-0' and extra == 'group-9-django-ca-django6-1')" },
-    { name = "django", version = "6.0.11", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12' and extra == 'group-9-django-ca-django6-0' or extra == 'group-9-django-ca-django5-2' and (extra == 'group-9-django-ca-django6-0' or extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-0' and (extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-1' and extra == 'group-9-django-ca-djangolts'" },
-    { name = "django", version = "6.1.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12' and extra != 'group-9-django-ca-django5-2' and extra != 'group-9-django-ca-django6-0' and extra != 'group-9-django-ca-djangolts' or extra == 'group-9-django-ca-django5-2' and (extra == 'group-9-django-ca-django6-0' or extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-0' and (extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-1' and extra == 'group-9-django-ca-djangolts'" },
+    { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12' or extra == 'group-9-django-ca-django5-2' or extra == 'group-9-django-ca-djangolts'" },
+    { name = "django", version = "6.1.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12' and extra != 'group-9-django-ca-django5-2' and extra != 'group-9-django-ca-djangolts' or extra == 'group-9-django-ca-django5-2' and (extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-1' and extra == 'group-9-django-ca-djangolts'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/a4/24/7403c7e277a90f1c8fe7414126c30edf5981385d5fbfa570a5a6673dfec9/django_object_actions-6.0.1.tar.gz", hash = "sha256:dbbb86da252a890c182bf822be1bb58ec56b164a66d99c2e4ec48bdaa43757af", size = 18720, upload-time = "2026-12-24T06:50:07.056Z" }
 wheels = [
@@ -1252,9 +1222,8 @@ name = "django-stubs"
 version = "6.1.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12' or extra == 'group-9-django-ca-django5-2' or extra == 'group-9-django-ca-djangolts' or (extra == 'group-9-django-ca-django6-0' and extra == 'group-9-django-ca-django6-1')" },
-    { name = "django", version = "6.0.11", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12' and extra == 'group-9-django-ca-django6-0' or extra == 'group-9-django-ca-django5-2' and (extra == 'group-9-django-ca-django6-0' or extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-0' and (extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-1' and extra == 'group-9-django-ca-djangolts'" },
-    { name = "django", version = "6.1.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12' and extra != 'group-9-django-ca-django5-2' and extra != 'group-9-django-ca-django6-0' and extra != 'group-9-django-ca-djangolts' or extra == 'group-9-django-ca-django5-2' and (extra == 'group-9-django-ca-django6-0' or extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-0' and (extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-1' and extra == 'group-9-django-ca-djangolts'" },
+    { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12' or extra == 'group-9-django-ca-django5-2' or extra == 'group-9-django-ca-djangolts'" },
+    { name = "django", version = "6.1.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12' and extra != 'group-9-django-ca-django5-2' and extra != 'group-9-django-ca-djangolts' or extra == 'group-9-django-ca-django5-2' and (extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-1' and extra == 'group-9-django-ca-djangolts'" },
     { name = "django-stubs-ext" },
     { name = "types-pyyaml" },
     { name = "typing-extensions" },
@@ -1269,9 +1238,8 @@ name = "django-stubs-ext"
 version = "6.1.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12' or extra == 'group-9-django-ca-django5-2' or extra == 'group-9-django-ca-djangolts' or (extra == 'group-9-django-ca-django6-0' and extra == 'group-9-django-ca-django6-1')" },
-    { name = "django", version = "6.0.11", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12' and extra == 'group-9-django-ca-django6-0' or extra == 'group-9-django-ca-django5-2' and (extra == 'group-9-django-ca-django6-0' or extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-0' and (extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-1' and extra == 'group-9-django-ca-djangolts'" },
-    { name = "django", version = "6.1.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12' and extra != 'group-9-django-ca-django5-2' and extra != 'group-9-django-ca-django6-0' and extra != 'group-9-django-ca-djangolts' or extra == 'group-9-django-ca-django5-2' and (extra == 'group-9-django-ca-django6-0' or extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-0' and (extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-1' and extra == 'group-9-django-ca-djangolts'" },
+    { name = "django", version = "5.2.20", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12' or extra == 'group-9-django-ca-django5-2' or extra == 'group-9-django-ca-djangolts'" },
+    { name = "django", version = "6.1.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12' and extra != 'group-9-django-ca-django5-2' and extra != 'group-9-django-ca-djangolts' or extra == 'group-9-django-ca-django5-2' and (extra == 'group-9-django-ca-django6-1' or extra == 'group-9-django-ca-djangolts') or extra == 'group-9-django-ca-django6-1' and extra == 'group-9-django-ca-djangolts'" },
     { name = "typing-extensions" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/c0/c2/e9c25f2a6706f9bc47ceb7f928b5c0583afd39932d2c9ca8977d7c80350f/django_stubs_ext-6.1.4.tar.gz", hash = "sha256:f5062ccb3c0b94f3828e9142c5a307c0fffcf1287ecb259c5d1baa00ad27c70c", size = 8251, upload-time = "2026-12-25T12:07:18.406Z" }
