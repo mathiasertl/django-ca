@@ -50,6 +50,9 @@ Command-line
 * Fix creating intermediate certificate authorities, and signing certificates, CRLs and OCSP responder
   certificates with imported ones, if only one of the certificate authority and its parent has an Ed25519,
   Ed448 or ML-DSA key (fixes `#330 <https://github.com/mathiasertl/django-ca/issues/330>`_).
+* Fix signing certificates, CRLs and OCSP responder certificates with imported certificate authorities if their
+  own certificate was signed using an algorithm that cannot be used for signing, e.g. SHA-1. The default from
+  the settings is used instead (see `#330 <https://github.com/mathiasertl/django-ca/issues/330>`_).
 * **BACKWARDS INCOMPATIBLE:** :command:`manage.py init_ca` now uses the signature hash algorithm of the parent
   by default when creating an intermediate certificate authority, as documented. The default was previously
   based on :ref:`settings-ca-default-signature-hash-algorithm`. Use ``--algorithm`` to select a different

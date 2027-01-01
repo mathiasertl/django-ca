@@ -35,7 +35,6 @@ from freezegun import freeze_time
 
 from django_ca import utils
 from django_ca.conf import model_settings
-from django_ca.models import CertificateAuthority
 from django_ca.tests.base.doctest import doctest_module
 from django_ca.tests.base.utils import cn, country, dns
 from django_ca.utils import (
@@ -513,21 +512,6 @@ class ValidatePublicKeyParametersTest(TestCase):
             msg = rf"^{key_type} keys do not allow an algorithm for signing\.$"
             with pytest.raises(ValueError, match=msg):
                 validate_public_key_parameters(key_type, hashes.SHA256())  # type: ignore[arg-type]
-
-
-@pytest.mark.parametrize("algorithm", (hashes.SHA1(), hashes.MD5()))
-def test_get_signature_hash_algorithm_with_legacy_algorithm(
-    root: CertificateAuthority, algorithm: hashes.HashAlgorithm
-) -> None:
-    """Test that insecure algorithms are not inherited from (imported) parents."""
-    with mock.patch.object(
-        CertificateAuthority,
-        "default_signing_algorithm",
-        new_callable=mock.PropertyMock,
-        return_value=algorithm,
-    ):
-        actual = get_signature_hash_algorithm("RSA", None, root)
-    assert actual == model_settings.get_default_signature_hash_algorithm()
 
 
 def test_get_signature_hash_algorithm_with_unknown_key_type() -> None:

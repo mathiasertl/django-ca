@@ -26,6 +26,7 @@ from unittest import mock
 from pydantic import BaseModel
 
 from cryptography import x509
+from cryptography.exceptions import UnsupportedAlgorithm
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import dsa, ec, ed448, ed25519, mldsa, rsa
 from cryptography.hazmat.primitives.asymmetric.padding import MGF1, PSS, PKCS1v15
@@ -44,7 +45,7 @@ from freezegun.api import FrozenDateTimeFactory
 from pytest_django.fixtures import Settings
 
 from django_ca.conf import model_settings
-from django_ca.key_backends.storages import StoragesOCSPBackend
+from django_ca.key_backends.storages import StoragesBackend, StoragesOCSPBackend
 from django_ca.key_backends.storages.models import StoragesUsePrivateKeyOptions
 from django_ca.models import Certificate, CertificateAuthority
 from django_ca.pydantic import CertificatePoliciesModel
@@ -153,7 +154,7 @@ def create_ca_signed_by(
         .public_key(generate_private_key(key_size, key_type, None).public_key())
         .sign(generate_private_key(signer_key_size, signer_key_type, None), algorithm)
     )
-    ca = CertificateAuthority()
+    ca = CertificateAuthority(key_backend_alias="default")
     ca.update_certificate(certificate)
     return ca
 
@@ -211,6 +212,42 @@ def test_default_signing_algorithm_with_signer(
     assert ca.key_type == key_type
     assert ca.algorithm == algorithm
     assert ca.default_signing_algorithm == expected
+
+
+@pytest.mark.parametrize("algorithm", (hashes.SHA1(), hashes.MD5()))
+def test_default_signing_algorithm_with_insecure_algorithm(
+    root: CertificateAuthority, algorithm: hashes.HashAlgorithm
+) -> None:
+    """Test that insecure algorithms of (imported) certificate authorities are not used."""
+    # cryptography does not allow creating such certificates, so the algorithm has to be mocked.
+    with mock.patch.object(
+        CertificateAuthority, "algorithm", new_callable=mock.PropertyMock, return_value=algorithm
+    ):
+        assert root.default_signing_algorithm == model_settings.get_default_signature_hash_algorithm()
+
+
+@pytest.mark.parametrize("algorithm", (hashes.SHA384(), hashes.SHA512()))
+@pytest.mark.parametrize(
+    ("key_type", "expected"), (("DSA", hashes.SHA256()), ("RSA", hashes.SHA512()), ("EC", hashes.SHA512()))
+)
+def test_default_signing_algorithm_with_unsupported_dsa_signature(
+    subject: x509.Name,
+    key_type: ParsableKeyType,
+    algorithm: SignatureHashAlgorithm,
+    expected: SignatureHashAlgorithm,
+) -> None:
+    """Test certificates signed using DSA with an algorithm that cryptography cannot read."""
+    ca = create_ca_signed_by(subject, key_type, "DSA", algorithm)
+    with pytest.raises(UnsupportedAlgorithm):
+        ca.algorithm  # noqa: B018  # pylint: disable=pointless-statement
+    assert ca.default_signing_algorithm == expected
+
+
+def test_default_signing_algorithm_not_supported_by_key_backend(root: CertificateAuthority) -> None:
+    """Test that an algorithm not supported by the key backend is not used."""
+    assert root.default_signing_algorithm == hashes.SHA256()
+    with mock.patch.object(StoragesBackend, "supported_hash_algorithms", ("SHA-512",)):
+        assert root.default_signing_algorithm == hashes.SHA512()
 
 
 def test_bundle_as_pem(root: CertificateAuthority, child: CertificateAuthority) -> None:

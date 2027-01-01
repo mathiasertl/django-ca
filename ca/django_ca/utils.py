@@ -480,10 +480,6 @@ def get_signature_hash_algorithm(
         if algorithm is None:
             algorithm = parent.default_signing_algorithm
 
-            # Do not use insecure legacy algorithms (e.g. SHA-1) of imported certificate authorities
-            if type(algorithm) not in constants.SIGNATURE_HASH_ALGORITHM_NAMES:
-                algorithm = None
-
     algorithm = validate_public_key_parameters(signer_key_type, algorithm)
 
     # cryptography can sign certificates using DSA with SHA-384 and SHA-512, but is not able to determine

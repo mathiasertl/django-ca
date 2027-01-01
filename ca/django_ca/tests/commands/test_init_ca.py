@@ -1729,6 +1729,27 @@ def test_algorithm_is_validated_by_backend_of_parent() -> None:
 
 
 @pytest.mark.django_db
+@pytest.mark.usefixtures("tmpcadir")
+@pytest.mark.freeze_time(TIMESTAMPS["everything_valid"])  # otherwise CRLs might have rounding errors
+def test_intermediate_ca_with_algorithm_not_supported_by_own_backend() -> None:
+    """Test that CAs do not sign with an algorithm of a parent that their own backend does not support."""
+    root = init_ca("root", key_type="EC", path_length=2, algorithm=hashes.SHA3_256())
+
+    with patch.object(DBBackend, "supported_hash_algorithms", ("SHA-256", "SHA-512")):
+        child = init_ca("child", key_type="EC", path_length=1, parent=root, key_backend=key_backends["db"])
+        assert child.algorithm == hashes.SHA3_256()  # signed by the backend of the parent
+        assert child.default_signing_algorithm == hashes.SHA512()
+        assert_signature([root], child)
+        assert_crls(child)
+        assert_ocsp_responder_certificate(child)
+
+        # The child signs with its own backend, so it also cannot use the algorithm of its own certificate
+        grandchild = init_ca("grandchild", key_type="EC", parent=child)
+        assert grandchild.algorithm == hashes.SHA512()
+        assert_signature([root, child], grandchild)
+
+
+@pytest.mark.django_db
 def test_mldsa_with_disallowed_key_usage(ca_name: str, tmpcadir: Path) -> None:
     """Test that no private key is generated if the key usage is not allowed."""
     usage = key_usage(key_cert_sign=True, key_encipherment=True).value

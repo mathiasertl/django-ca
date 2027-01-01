@@ -32,6 +32,7 @@ from acme import challenges, messages
 from pydantic import BaseModel
 
 from cryptography import x509
+from cryptography.exceptions import UnsupportedAlgorithm
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from cryptography.hazmat.primitives.asymmetric.padding import MGF1, PSS, AsymmetricPadding
@@ -769,23 +770,38 @@ class CertificateAuthority(X509CertMixin):  # type: ignore[django-manager-missin
         :ref:`settings-ca-default-signature-hash-algorithm` (RSA and EC keys) or
         :ref:`settings-ca-default-dsa-signature-hash-algorithm` (DSA keys) is used in this case.
 
+        The default from the settings is also used if the algorithm of the certificate cannot be used for
+        signing, e.g. because it is insecure (SHA-1 and MD5) or not supported by the key backend.
+
         .. versionadded:: 4.0.0
         """
         key_type = self.key_type
         if key_type in constants.FIXED_PARAMETER_KEY_TYPES:
             return None
 
+        default = model_settings.get_default_signature_hash_algorithm()
         if key_type == "DSA":
+            default = model_settings.get_default_dsa_signature_hash_algorithm()
+
             # Only use the hash algorithm of the certificate if it was also signed with a DSA key. Hash
             # algorithms commonly used with RSA/EC keys (e.g. SHA-512) are not supported for DSA signatures.
-            if self.pub.loaded.signature_algorithm_oid in DSA_SIGNATURE_ALGORITHM_OIDS:
-                return self.algorithm
-            return model_settings.get_default_dsa_signature_hash_algorithm()
+            if self.pub.loaded.signature_algorithm_oid not in DSA_SIGNATURE_ALGORITHM_OIDS:
+                return default
+
+        try:
+            algorithm = self.algorithm
+        except UnsupportedAlgorithm:  # e.g. certificates signed using DSA with SHA-384 or SHA-512
+            return default
 
         # The algorithm is None if the parent has a key that does not use a hash algorithm.
-        if self.algorithm is None:
-            return model_settings.get_default_signature_hash_algorithm()
-        return self.algorithm
+        if algorithm is None:
+            return default
+
+        # Algorithms missing in the mapping (SHA-1 and MD5) are insecure and cannot be used for signing.
+        name = constants.SIGNATURE_HASH_ALGORITHM_NAMES.get(type(algorithm))
+        if name not in self.key_backend.supported_hash_algorithms:
+            return default
+        return algorithm
 
     def generate_crls(self, key_backend_options: BaseModel, force: bool = False) -> None:
         """Generate certificate revocation lists (CRLs) for this certificate authority.
