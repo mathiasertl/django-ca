@@ -15,7 +15,6 @@ This page shows
 Docker images
 =============
 
-* Support for Alpine-based Docker images will be dropped (deprecated with 3.2.0).
 * Support for old wrapper scripts (``celery.sh``, ``celerybeat.sh`` and ``gunicorn.sh``) will be dropped.
   Use the new names instead:
 

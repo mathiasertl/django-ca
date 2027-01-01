@@ -71,8 +71,11 @@ jobs:
           docker-hub-token: ${{ secrets.DOCKER_HUB_TOKEN }}
           tags: ${{ steps.build-and-upload.outputs.tags }}
 
+      # Alpine-based images were dropped in 4.0.0, so only older release branches still have this file. Remove
+      # the steps for this variant once 3.3.0 is no longer updated.
       - id: build-and-upload-alpine
         name: Build and upload Docker image (Alpine variant)
+        if: ${{ hashFiles('Dockerfile.alpine') != '' }}
         uses: ./.github/actions/build-docker-image
         with:
           push: true
@@ -84,6 +87,7 @@ jobs:
 
       - id: upload-to-dockerhub-alpine
         name: Upload image to Docker Hub (Alpine variant)
+        if: ${{ hashFiles('Dockerfile.alpine') != '' }}
         uses: ./.github/actions/push-to-dockerhub
         with:
           docker-hub-username: ${{ secrets.DOCKER_HUB_USERNAME }}

@@ -45,11 +45,6 @@ mysql = [
     "9.7", # until 2029-04-21
 ]
 
-# https://alpinelinux.org/releases/
-alpine = [
-    "3.24", # until 2028-06-01
-]
-
 # List of tested Debian releases:
 #   https://en.wikipedia.org/wiki/Debian_version_history#Release_table
 debian-releases = [

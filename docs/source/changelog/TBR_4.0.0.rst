@@ -85,4 +85,9 @@ None yet.
 Setup and packaging
 *******************
 
-No changes yet.
+Docker images
+=============
+
+* **BACKWARDS INCOMPATIBLE:** Dropped support for Alpine-based images (fixes `#361
+  <https://github.com/mathiasertl/django-ca/issues/361>`_). If you use an image with an ``-alpine`` suffix,
+  remove the suffix to use the default image instead.

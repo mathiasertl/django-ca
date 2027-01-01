@@ -4,14 +4,6 @@ inputs:
   github-token:
     description: 'GitHub Container Registry token'
     required: true
-  dockerfile:
-    description: "Dockerfile to build"
-    required: true
-    default: Dockerfile
-  suffix:
-    description: "Docker image suffix"
-    required: true
-    default: ""
   add-date-suffix:
     description: Set to true to also ad a tag with a datestamp
     required: true
@@ -63,8 +55,8 @@ runs:
         images: |
           ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
         tags: |
-          type=raw,enable=true,value=${{ inputs.version }}${{ inputs.suffix }}
-          type=raw,enable=${{ inputs.add-date-suffix }},value=${{ inputs.version }}${{ inputs.suffix }}-{{date 'YYYYMMDD'}}
+          type=raw,enable=true,value=${{ inputs.version }}
+          type=raw,enable=${{ inputs.add-date-suffix }},value=${{ inputs.version }}-{{date 'YYYYMMDD'}}
         flavor: |
           latest=${{ inputs.latest }}
 
@@ -72,7 +64,6 @@ runs:
       id: build
       uses: docker/build-push-action@v7.0.0
       with:
-        file: ${{ inputs.dockerfile }}
         context: .
         push: ${{ inputs.push }}
         tags: ${{ steps.meta.outputs.tags }}

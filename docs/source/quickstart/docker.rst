@@ -120,8 +120,7 @@ django-ca, and ``nginx.conf`` configures NGINX itself:
 Choose Docker image
 *******************
 
-The Docker image is published in a Debian (the default) and an Alpine Linux based variant, published to both
-Docker Hub and the GitHub Container registry.
+The Docker image is based on Debian and published to both Docker Hub and the GitHub Container registry.
 
 The available images are - replace ``YYYYMMDD`` with a date found `on Docker Hub
 <https://hub.docker.com/r/mathiasertl/django-ca/tags>`_, and "|last-version|" with any older version you might
@@ -130,21 +129,20 @@ want to use:
 ==================================================== ========================================================
 Tag                                                  Description
 ==================================================== ========================================================
-mathiasertl/django-ca                                Latest version, Debian based. Updated weekly.
-mathiasertl/django-ca:alpine                         Latest version, Alpine based. Updated weekly.
-mathiasertl/django-ca:|last-version|                 Specific version, Debian based. Updated weekly.
-mathiasertl/django-ca:|last-version|-YYYYMMDD        Specific version, Debian based. Immutable.
-mathiasertl/django-ca:|last-version|-alpine          Specific version, Alpine based. Updated weekly.
-mathiasertl/django-ca:|last-version|-alpine-YYYYMMDD Specific version, Alpine based. Immutable.
+mathiasertl/django-ca                                Latest version. Updated weekly.
+mathiasertl/django-ca:|last-version|                 Specific version. Updated weekly.
+mathiasertl/django-ca:|last-version|-YYYYMMDD        Specific version. Immutable.
 ==================================================== ========================================================
 
 If you rather want to use the images on GitHub Container registry, prefix image tags with ``ghcr.io/``:
 
 * ghcr.io/mathiasertl/django-ca:|last-version|
 * ghcr.io/mathiasertl/django-ca:|last-version|-YYYYMMDD
-* ghcr.io/mathiasertl/django-ca:|last-version|-alpine
-* ghcr.io/mathiasertl/django-ca:|last-version|-alpine-YYYYMMDD
 * ...
+
+.. versionchanged:: 4.0.0
+
+   Alpine-based images are no longer published.
 
 .. versionchanged:: 2.5.0
 
@@ -243,9 +241,8 @@ PostgreSQL differ slightly, as they test database availability before starting u
 
 .. NOTE::
 
-    We use the default, weekly-updated Debian based image in the examples below. See
-    :ref:`quickstart-docker-choose-docker-image` if you want to use Alpine-based and/or immutable images
-    instead.
+    We use the default, weekly-updated image in the examples below. See
+    :ref:`quickstart-docker-choose-docker-image` if you want to use immutable images instead.
 
 Start Celery beat daemon
 ------------------------

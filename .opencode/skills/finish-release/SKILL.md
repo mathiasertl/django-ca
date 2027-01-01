@@ -27,7 +27,7 @@ curl -s https://hub.docker.com/v2/repositories/mathiasertl/django-ca/tags/3.3.0 
 If anything is missing or failed, stop and report it. Do not re-run publishing workflows without asking.
 
 If uploading Docker images failed, the images may still be complete. They are if the digests on Docker Hub and
-ghcr.io are identical for `3.3.0`, `3.3.0-alpine` and `latest`:
+ghcr.io are identical for `3.3.0` and `latest`:
 
 ```bash
 for image in docker.io/mathiasertl/django-ca ghcr.io/mathiasertl/django-ca; do

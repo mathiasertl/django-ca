@@ -141,7 +141,6 @@ def check_github_actions_tests(release_branch: bool) -> int:  # noqa: PLR0912
     expected_cryptography = config.CRYPTOGRAPHY
     expected_pydantic = config.PYDANTIC
     expected_debian = config.DEBIAN_RELEASES
-    expected_alpine = config.ALPINE_RELEASES
 
     # Some versions are treated differently if on a release branch
     if release_branch:
@@ -150,7 +149,6 @@ def check_github_actions_tests(release_branch: bool) -> int:  # noqa: PLR0912
         expected_cryptography = (config.CRYPTOGRAPHY[-1],)
         expected_pydantic = (config.PYDANTIC[-1],)
         expected_debian = (config.DEBIAN_RELEASES[-1],)
-        expected_alpine = (config.ALPINE_RELEASES[-1],)
 
     for action_path in Path(".github", "actions").glob("*/action.yaml"):
         check_path(action_path)
@@ -173,8 +171,6 @@ def check_github_actions_tests(release_branch: bool) -> int:  # noqa: PLR0912
                         errors += simple_diff("Pydantic versions", tuple(values), expected_pydantic)
                     elif key == "debian-version":
                         errors += simple_diff("Debian versions", tuple(values), expected_debian)
-                    elif key == "alpine-version":
-                        errors += simple_diff("Alpine versions", tuple(values), expected_alpine)
                     elif key == "extra":
                         errors += simple_diff("Extras", tuple(values), tuple(config.EXTRAS))
                     elif key == "postgres-version":
@@ -400,7 +396,7 @@ def check_readme(release_branch: bool) -> int:
     return errors
 
 
-def check_dockerfile(path: str, distro: str) -> int:
+def check_dockerfile(path: str) -> int:
     """Check the main Dockerfile for consistency."""
     errors = 0
     check_path(path)
@@ -417,18 +413,11 @@ def check_dockerfile(path: str, distro: str) -> int:
 
         # Validate we use the newest python and distro
         if arg_key == "IMAGE":
-            if distro == "debian":
-                expected_image = "debian:$DIST-slim"
-                if arg_value != expected_image:
-                    errors += err(f"{arg_value}: Unexpected image found (should be {expected_image}).")
-            elif distro == "alpine":
-                expected_image = f"python:{config.NEWEST_PYTHON}-alpine{config.ALPINE_RELEASES[-1]}"
-                if arg_value != expected_image:
-                    errors += err(f"{arg_value}: Unexpected image found (should be {expected_image}).")
-            else:
-                errors += err(f"{distro}: Unknown distro found.")
+            expected_image = "debian:$DIST-slim"
+            if arg_value != expected_image:
+                errors += err(f"{arg_value}: Unexpected image found (should be {expected_image}).")
 
-        elif arg_key == "DIST" and distro == "debian":
+        elif arg_key == "DIST":
             expected_dist = config.DEBIAN_RELEASES[-1]
             if arg_value != expected_dist:
                 errors += err(f"{arg_value}: Unexpected DIST found (should be {expected_dist}).")
@@ -487,8 +476,7 @@ class Command(DevCommand):
         total_errors += check(check_pyproject_toml)
         total_errors += check(check_intro, release_branch)
         total_errors += check(check_readme, release_branch)
-        total_errors += check(check_dockerfile, "Dockerfile", "debian")
-        total_errors += check(check_dockerfile, "Dockerfile.alpine", "alpine")
+        total_errors += check(check_dockerfile, "Dockerfile")
         total_errors += check(check_readthedocs)
 
         if total_errors != 0:
