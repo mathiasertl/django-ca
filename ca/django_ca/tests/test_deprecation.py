@@ -20,18 +20,18 @@ import pytest
 
 from django_ca.deprecation import (
     DeprecationWarningType,
-    RemovedInDjangoCA400Warning,
     RemovedInDjangoCA410Warning,
     RemovedInDjangoCA420Warning,
+    RemovedInDjangoCA430Warning,
     deprecate_argument,
     deprecate_function,
     deprecate_type,
 )
 
 WARNING_TYPES: tuple[DeprecationWarningType, ...] = (
-    RemovedInDjangoCA400Warning,
     RemovedInDjangoCA410Warning,
     RemovedInDjangoCA420Warning,
+    RemovedInDjangoCA430Warning,
 )
 
 

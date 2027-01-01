@@ -24,12 +24,6 @@ from typing import TypeVar, cast
 F = TypeVar("F", bound=Callable[..., object])
 
 
-class RemovedInDjangoCA400Warning(PendingDeprecationWarning):
-    """Warning if a feature will be removed in django-ca~=4.0.0."""
-
-    version = "4.0"
-
-
 class RemovedInDjangoCA410Warning(PendingDeprecationWarning):
     """Warning if a feature will be removed in django-ca~=4.1.0."""
 
@@ -42,10 +36,16 @@ class RemovedInDjangoCA420Warning(PendingDeprecationWarning):
     version = "4.2"
 
 
-RemovedInNextVersionWarning = RemovedInDjangoCA400Warning
+class RemovedInDjangoCA430Warning(PendingDeprecationWarning):
+    """Warning if a feature will be removed in django-ca~=4.3.0."""
+
+    version = "4.3"
+
+
+RemovedInNextVersionWarning = RemovedInDjangoCA410Warning
 
 DeprecationWarningType = (
-    type[RemovedInDjangoCA400Warning] | type[RemovedInDjangoCA410Warning] | type[RemovedInDjangoCA420Warning]
+    type[RemovedInDjangoCA410Warning] | type[RemovedInDjangoCA420Warning] | type[RemovedInDjangoCA430Warning]
 )
 
 
