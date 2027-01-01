@@ -15,7 +15,7 @@
 
 import pytest
 
-from django_ca.pydantic.validators import dns_validator, email_validator, url_validator
+from django_ca.pydantic.validators import dns_validator, email_validator, key_size_validator, url_validator
 from django_ca.tests.base.doctest import doctest_module
 
 
@@ -77,6 +77,19 @@ def test_email_validator_errors(email: str, error: str) -> None:
     """Test errors for :py:func:`django_ca.pydantic.validators.email_validator`."""
     with pytest.raises(ValueError, match=error):
         email_validator(email)
+
+
+@pytest.mark.parametrize("key_size", (1024, 2048, 3072, 4096, 5120, 8192))
+def test_key_size_validator(key_size: int) -> None:
+    """Test :py:func:`django_ca.pydantic.validators.key_size_validator`."""
+    assert key_size_validator(key_size) == key_size
+
+
+@pytest.mark.parametrize("key_size", (-3072, -1024, -1, 0, 1, 512, 1023, 1025, 2049, 3000, 3071, 3073))
+def test_key_size_validator_errors(key_size: int) -> None:
+    """Test errors for :py:func:`django_ca.pydantic.validators.key_size_validator`."""
+    with pytest.raises(ValueError, match=rf"^{key_size}: Must be a positive multiple of 1024$"):
+        key_size_validator(key_size)
 
 
 @pytest.mark.parametrize(

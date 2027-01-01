@@ -31,6 +31,7 @@ from django_ca.pydantic.validators import (
     future_validator,
     int_to_hex_parser,
     is_power_two_validator,
+    key_size_validator,
     non_empty_validator,
     oid_parser,
     oid_validator,
@@ -76,6 +77,12 @@ CertificateRevocationListReasonCode = Annotated[
     x509.ReasonFlags, BeforeValidator(reason_flag_validator), AfterValidator(reason_flag_crl_scope_validator)
 ]
 
+
+#: A type alias for the size of an RSA/DSA key, an integer that is a positive multiple of 1024.
+#:
+#: Note that this type alias does not validate :ref:`settings-ca-min-key-size`, as validators in this module
+#: must not use any settings, as this would cause a circular import.
+KeySizeInt = Annotated[int, AfterValidator(key_size_validator)]
 
 #: A type alias for an integer that is a power of two, e.g. an RSA/DSA KeySize.
 #:

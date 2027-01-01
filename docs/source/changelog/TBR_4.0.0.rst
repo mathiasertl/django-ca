@@ -55,6 +55,9 @@ Python API
 * The ``jwk`` property of certificates and certificate authorities now raises ``UnsupportedJWKKeyType``, a
   subclass of ``ValueError``, if the public key cannot be represented as a JWK (see `#332
   <https://github.com/mathiasertl/django-ca/issues/332>`__).
+* Add :py:func:`~django_ca.pydantic.validators.key_size_validator` and
+  :py:data:`~django_ca.pydantic.type_aliases.KeySizeInt` to validate the size of RSA and DSA keys. They accept
+  any positive multiple of 1024 (see `#338 <https://github.com/mathiasertl/django-ca/issues/338>`_).
 
 *****
 Views

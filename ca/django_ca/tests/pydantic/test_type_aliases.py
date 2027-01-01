@@ -23,7 +23,13 @@ from django.utils.translation import gettext_lazy
 
 import pytest
 
-from django_ca.pydantic.type_aliases import Base64EncodedBytes, FutureAwareDatetime, PromiseTypeAlias, Serial
+from django_ca.pydantic.type_aliases import (
+    Base64EncodedBytes,
+    FutureAwareDatetime,
+    KeySizeInt,
+    PromiseTypeAlias,
+    Serial,
+)
 
 
 class JSONSerializableBytesModel(BaseModel):
@@ -42,6 +48,12 @@ class FutureAwareDatetimeModel(BaseModel):
     """TEst model to test FutureAwareDatetime."""
 
     value: FutureAwareDatetime
+
+
+class KeySizeModel(BaseModel):
+    """Test class to test the KeySizeInt type alias."""
+
+    value: KeySizeInt
 
 
 class PromiseModel(BaseModel):
@@ -153,3 +165,16 @@ def test_future_aware_datetime_with_unaware_datetime() -> None:
     future = datetime.now() + timedelta(days=1)
     with pytest.raises(ValueError, match="Input should have timezone info"):
         FutureAwareDatetimeModel(value=future)
+
+
+@pytest.mark.parametrize("value", (2048, 3072, 4096))
+def test_key_size_int(value: int) -> None:
+    """Test the KeySizeInt type alias."""
+    assert KeySizeModel(value=value).value == value
+
+
+@pytest.mark.parametrize("value", (0, 2049, 3000))
+def test_key_size_int_errors(value: int) -> None:
+    """Test invalid values for the KeySizeInt type alias."""
+    with pytest.raises(ValueError, match=rf"{value}: Must be a positive multiple of 1024"):
+        KeySizeModel(value=value)

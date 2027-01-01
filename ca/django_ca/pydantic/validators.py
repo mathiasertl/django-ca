@@ -186,6 +186,21 @@ def is_power_two_validator(value: int) -> int:
     return value
 
 
+def key_size_validator(value: int) -> int:
+    """Validate that a given integer is a valid RSA/DSA key size (a positive multiple of 1024).
+
+    >>> key_size_validator(3072)
+    3072
+    >>> key_size_validator(3000)
+    Traceback (most recent call last):
+        ...
+    ValueError: 3000: Must be a positive multiple of 1024
+    """
+    if value < 1024 or value % 1024 != 0:
+        raise ValueError(f"{value}: Must be a positive multiple of 1024")
+    return value
+
+
 def key_usage_validator(value: object) -> object:
     """Convert a human-readable key usage name to a valid parameter."""
     if value in constants.KEY_USAGE_PARAMETERS:
