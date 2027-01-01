@@ -35,20 +35,6 @@ class Command(DevCommand):
             "--prune", dest="docker_prune", default=True, help="Remove Docker data before building image."
         )
         parser.add_argument("--release", help="Version to use (default: current version).")
-        parser.add_argument(
-            "--no-alpine",
-            dest="alpine",
-            action="store_false",
-            default=True,
-            help="Do not build Alpine based image.",
-        )
-        parser.add_argument(
-            "--no-debian",
-            dest="debian",
-            action="store_false",
-            default=True,
-            help="Do not build Debian based image.",
-        )
 
     def handle(self, args: argparse.Namespace) -> tuple[str, str]:  # type: ignore[override]
         if args.release:
@@ -64,12 +50,7 @@ class Command(DevCommand):
 
         # NOTE: docker-py does not yet support BuildKit, so we call the CLI directly. See also:
         #   https://github.com/docker/docker-py/issues/2230
-        if args.debian:
-            info(f"Building Debian based image as {tag}...")
-            self.run(*docker_args, "-t", tag, ".", env=env, cwd=cwd)
-        if args.alpine:
-            alpine_tag = f"{tag}-alpine"
-            info(f"Building Alpine based image as {alpine_tag}...")
-            self.run(*docker_args, "-t", alpine_tag, "-f", "Dockerfile.alpine", ".", env=env, cwd=cwd)
+        info(f"Building image as {tag}...")
+        self.run(*docker_args, "-t", tag, ".", env=env, cwd=cwd)
 
         return release, tag

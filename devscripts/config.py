@@ -34,14 +34,6 @@ DEVSCRIPTS_FILES = DEVSCRIPTS_DIR / "files"
 SHOW_COMMANDS = False
 SHOW_COMMAND_OUTPUT = False
 
-
-def minor_to_major(version: str) -> str:
-    """Convert minor to major version."""
-    if version.count(".") == 1:
-        return version
-    return ".".join(version.split(".", 2)[:2])
-
-
 with open(PYPROJECT_PATH, "rb") as _pyproject_stream:
     PYPROJECT_TOML = tomllib.load(_pyproject_stream)
 RELEASE = PYPROJECT_TOML["django-ca"]["release"]

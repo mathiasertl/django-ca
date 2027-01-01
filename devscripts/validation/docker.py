@@ -42,17 +42,6 @@ def _test_version(docker_tag: str, release: str) -> int:
     return ok(f"Image identifies as {actual_release}.")
 
 
-def _test_alpine_version(docker_tag: str, alpine_version: str) -> int:
-    docker_tag += "-alpine"
-    proc = docker_run(docker_tag, "cat", "/etc/alpine-release", capture_output=True, text=True)
-    actual_release = proc.stdout.strip()
-    actual_major = config.minor_to_major(actual_release)
-
-    if actual_major != alpine_version:
-        return err(f"Docker image uses outdated Alpine Linux version {actual_release}.")
-    return ok(f"Docker image uses Alpine Linux {actual_release}.")
-
-
 def _test_debian_version(docker_tag: str, debian_version: str) -> int:
     proc = docker_run(docker_tag, "lsb_release", "-cs", capture_output=True, text=True)
     actual_release = proc.stdout.strip()
@@ -97,7 +86,6 @@ def validate_docker_image(release: str, docker_tag: str) -> int:
     errors = 0
     errors += _test_clean(docker_tag)
     errors += _test_version(docker_tag, release)
-    errors += _test_alpine_version(docker_tag, config.ALPINE_RELEASES[-1])
     errors += _test_debian_version(docker_tag, config.DEBIAN_RELEASES[-1])
     errors += _test_extras(docker_tag)
     return errors
@@ -128,15 +116,10 @@ class Command(DevCommand):
         # TYPEHINT NOTE: It's a subcommand, so we know parent is not None
         return [self.parent.docker_options]  # type: ignore[union-attr]
 
-    def run_tutorial(self, release: str, docker_tag: str, alpine: bool = False) -> int:
+    def run_tutorial(self, release: str, docker_tag: str) -> int:
         """Run the Compose tutorial."""
         errors = 0
-        if alpine:
-            docker_tag += "-alpine"
-
         args = ["-D", "BUILD_IMAGE", "no", "-D", "RELEASE", release, "-D", "DOCKER_TAG", docker_tag]
-        if alpine:
-            args += ["-D", "DOCKER_IMAGE_VARIANT", "alpine"]
         args += ["-a", "postgres"]
 
         proc = utils.run(
@@ -162,8 +145,6 @@ class Command(DevCommand):
         errors = validate_docker_image(release, docker_tag)
         info("Running tutorial...")
         errors += self.run_tutorial(release, docker_tag)
-        info("Running tutorial with Alpine image...")
-        errors += self.run_tutorial(release, docker_tag, alpine=True)
 
         if errors != 0:
             raise CommandError(f"A total of {errors} error(s) found!")

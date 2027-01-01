@@ -96,7 +96,7 @@ These two can run in parallel:
 The tests using Docker all use ports 80 and 443, so run them **one after the other**, in the background:
 
 ```bash
-uv run python dev.py --show-commands --show-output validate docker      # also builds the images
+uv run python dev.py --show-commands --show-output validate docker      # also builds the image
 uv run python dev.py --show-commands --show-output validate docker-compose --no-rebuild
 uv run structured-tutorial -n tutorials/compose-integration/tutorial.yaml
 ```

@@ -464,20 +464,6 @@ class Command(DevCommand):
         )
 
         tutorial_group.add_argument(
-            "--no-debian",
-            dest="debian",
-            action="store_false",
-            default=True,
-            help="Do not test Debian-based image.",
-        )
-        tutorial_group.add_argument(
-            "--no-alpine",
-            dest="alpine",
-            action="store_false",
-            default=True,
-            help="Do not test Alpine-based image.",
-        )
-        tutorial_group.add_argument(
             "--interactive", action="store_true", default=False, help="Run tutorial in interactive mode."
         )
 
@@ -495,17 +481,10 @@ class Command(DevCommand):
             "--acme-dist", metavar="DIST", help="Test ACMEv2 only with DIST (example: ubuntu:jammy)."
         )
 
-    def run_tutorial(
-        self, release: str, docker_tag: str, alpine: bool = False, interactive: bool = False
-    ) -> int:
+    def run_tutorial(self, release: str, docker_tag: str, interactive: bool = False) -> int:
         """Run the Compose tutorial."""
         errors = 0
-        if alpine:
-            docker_tag += "-alpine"
-
         args = ["-D", "BUILD_IMAGE", "no", "-D", "RELEASE", release, "-D", "DOCKER_TAG", docker_tag]
-        if alpine:
-            args += ["-D", "DOCKER_IMAGE_VARIANT", "alpine"]
         if not interactive:
             args.append("--non-interactive")
 
@@ -523,12 +502,7 @@ class Command(DevCommand):
             release = args.release
             docker_tag = self.get_docker_tag(args.release)
         elif args.build:
-            build_args = ["build", "docker"]
-            if not args.debian:
-                build_args.append("--no-debian")
-            elif not args.alpine or not args.tutorial:
-                build_args.append("--no-alpine")
-            release, docker_tag = self.command(*build_args)  # type: ignore[misc]
+            release, docker_tag = self.command("build", "docker")  # type: ignore[misc]
         else:
             release = self.django_ca.__version__
             docker_tag = self.get_docker_tag(release)
@@ -538,13 +512,8 @@ class Command(DevCommand):
         errors = 0
 
         if args.tutorial:
-            if args.debian:
-                info("Running tutorial...")
-                errors += self.run_tutorial(release, docker_tag, alpine=False, interactive=args.interactive)
-
-            if args.alpine:
-                info("Running tutorial with Alpine image...")
-                errors += self.run_tutorial(release, docker_tag, alpine=True, interactive=args.interactive)
+            info("Running tutorial...")
+            errors += self.run_tutorial(release, docker_tag, interactive=args.interactive)
 
         if args.update and errors == 0:
             errors += test_update(docker_tag, release)
