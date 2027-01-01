@@ -58,9 +58,11 @@ def _compose_up(
     try:
         utils.run(["docker", "compose", "up", "-d"], **kwargs)
         yield
-    except Exception:  # noqa: BLE001
+    except Exception:
+        remove_volumes = True  # volumes are only kept for a next step, which will not run now
         if interactive:
             input(f"Error occurred, was working in {os.getcwd()}\n")
+        raise
     finally:
         down = ["docker", "compose", "down"]
         if remove_volumes is True:
@@ -106,7 +108,6 @@ def _validate_crl_ocsp(
     cert_file: str,
     cert_subject: str,
     already_revoked: bool = False,
-    old_management_commands: bool = False,  # use management commands in django-ca<3.0.0.
 ) -> None:
     """Test OpenSSL CRL and OCSP validation.
 
@@ -133,10 +134,7 @@ def _validate_crl_ocsp(
         _openssl_verify(ca_file, cert_file)
 
     # Re-cache CRLs
-    if old_management_commands:
-        compose_manage("backend", "cache_crls", "--force")
-    else:
-        compose_manage("backend", "generate_crls", "--force")
+    compose_manage("backend", "generate_crls", "--force")
     time.sleep(1)  # give celery task some time
 
     # "openssl ocsp" always returns 0 if it retrieves a valid OCSP response, even if the cert is revoked
@@ -202,7 +200,7 @@ POSTGRES_PASSWORD=mysecretpassword
                 errors += compose_status(f"{docker_tag.split(':', 1)[0]}:{last_release}")
 
                 # Make sure we have started the right version
-                compose_validate_container_versions(last_release)
+                errors += compose_validate_container_versions(last_release)
 
                 info("Create test data...")
                 compose_cp(str(standalone_dir / "create-testdata.py"), f"backend:{standalone_dest}")
@@ -210,8 +208,8 @@ POSTGRES_PASSWORD=mysecretpassword
                 compose_exec("backend", "./create-testdata.py", "--env", "backend")
                 compose_exec("frontend", "./create-testdata.py", "--env", "frontend")
 
-                compose_manage("backend", "cache_crls")  # TODO: Renamed to generate_crls in 3.0.0
-                compose_manage("backend", "regenerate_ocsp_keys")  # TODO: Renamed to generate_ocsp_keys
+                compose_manage("backend", "generate_crls")
+                compose_manage("backend", "generate_ocsp_keys")
 
                 # Write root CA and cert to disk for OpenSSL validation
                 ca_subject = "rsa.example.com"  # created by create-testdata.py
@@ -223,7 +221,7 @@ POSTGRES_PASSWORD=mysecretpassword
                     )
 
                 # Test CRL and OCSP validation
-                _validate_crl_ocsp("ca.pem", "cert.pem", f"cert.{ca_subject}", old_management_commands=True)
+                _validate_crl_ocsp("ca.pem", "cert.pem", f"cert.{ca_subject}")
 
             old_postgres_version = get_postgres_version("compose.yaml")
             new_postgres_version = get_postgres_version(config.ROOT_DIR / "compose.yaml")
@@ -278,10 +276,10 @@ POSTGRES_PASSWORD=mysecretpassword
                 errors += compose_status(docker_tag)
 
                 # Make sure we have the new version
-                compose_validate_container_versions(release)
+                errors += compose_validate_container_versions(release)
 
                 # Makse sure we can reach everything
-                compose_test_connectivity()
+                errors += compose_test_connectivity()
 
                 info("Validate test data...")
                 compose_cp(str(validation_script), f"backend:{standalone_dest}")
@@ -314,27 +312,27 @@ def test_acme(release: str, image: str, interactive: bool = False) -> int:
             utils.run(["docker", "compose", "build", "--build-arg", f"IMAGE={image}"], env=environ)
 
             # Start containers
-            with _compose_up(env=environ, interactive=interactive):
-                compose_validate_container_versions(release, env=environ)
-                compose_manage(
-                    "backend",
-                    "init_ca",
-                    "--path-length=1",
-                    "Root",
-                    "CN=Root",
-                    env=environ,
-                )
-                compose_manage(
-                    "backend",
-                    "init_ca",
-                    "--acme-enable",
-                    "--parent=Root",
-                    "--path=ca/shared",
-                    "Child",
-                    "CN=Child",
-                    env=environ,
-                )
-                try:
+            try:
+                with _compose_up(env=environ, interactive=interactive):
+                    errors += compose_validate_container_versions(release, env=environ)
+                    compose_manage(
+                        "backend",
+                        "init_ca",
+                        "--path-length=1",
+                        "Root",
+                        "CN=Root",
+                        env=environ,
+                    )
+                    compose_manage(
+                        "backend",
+                        "init_ca",
+                        "--acme-enable",
+                        "--parent=Root",
+                        "--path=ca/shared",
+                        "Child",
+                        "CN=Child",
+                        env=environ,
+                    )
                     compose_exec("certbot", "certbot", "register", stdout=subprocess.DEVNULL, env=environ)
                     compose_exec(
                         "certbot", "django-ca-test-validation.sh", "http", "http-01.example.com", env=environ
@@ -434,9 +432,9 @@ assert http_01.cert.revoked is True
 """,
                         capture_output=False,
                     )
-                except subprocess.SubprocessError as ex:
-                    err(f"Error testing {image}: {ex}.")
-                    errors += 1
+            except subprocess.SubprocessError as ex:
+                err(f"Error testing {image}: {ex}.")
+                errors += 1
 
     return errors
 
