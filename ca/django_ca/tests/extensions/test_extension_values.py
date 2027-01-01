@@ -23,7 +23,6 @@ from cryptography.x509.oid import AuthorityInformationAccessOID, ExtensionOID, N
 from django.utils.functional import classproperty
 from django.utils.safestring import mark_safe
 
-import pytest
 from pytest_django.asserts import assertInHTML
 
 from django_ca.constants import EXTENSION_DEFAULT_CRITICAL, ExtendedKeyUsageOID
@@ -31,7 +30,6 @@ from django_ca.extensions import extension_as_text
 from django_ca.extensions.utils import extension_as_admin_html
 from django_ca.tests.base.utils import dns, rdn, uri
 from django_ca.typehints import (
-    CRYPTOGRAPHY_VERSION,
     CertificateExtension,
     CertificateExtensionType,
     CRLExtensionType,
@@ -829,7 +827,6 @@ class TestPrecertPoison(ExtensionTestCaseMixin):
     }
 
 
-@pytest.mark.skipif(CRYPTOGRAPHY_VERSION < (45,), reason="cryptography check was added in version 45")
 class TestPrivateKeyUsagePeriod(ExtensionTestCaseMixin):
     """Test the PrivateKeyUsagePeriod extennsion."""
 

@@ -109,19 +109,13 @@ ELLIPTIC_CURVE_TYPES: MappingProxyType[EllipticCurveName, type[ec.EllipticCurve]
         "secp256k1": ec.SECP256K1,
         "secp224r1": ec.SECP224R1,
         "secp192r1": ec.SECP192R1,
+        "brainpoolP224r1": ec.BrainpoolP224R1,
         "brainpoolP256r1": ec.BrainpoolP256R1,
+        "brainpoolP320r1": ec.BrainpoolP320R1,
         "brainpoolP384r1": ec.BrainpoolP384R1,
         "brainpoolP512r1": ec.BrainpoolP512R1,
     }
 )
-if CRYPTOGRAPHY_VERSION >= (51, 0):  # pragma: cryptography>=51 branch
-    ELLIPTIC_CURVE_TYPES = MappingProxyType(
-        {
-            **ELLIPTIC_CURVE_TYPES,
-            "brainpoolP224r1": ec.BrainpoolP224R1,
-            "brainpoolP320r1": ec.BrainpoolP320R1,
-        }
-    )
 
 ELLIPTIC_CURVE_NAMES: MappingProxyType[type[ec.EllipticCurve], EllipticCurveName] = MappingProxyType(
     {v: k for k, v in ELLIPTIC_CURVE_TYPES.items()}

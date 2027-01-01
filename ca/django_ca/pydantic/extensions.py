@@ -836,8 +836,6 @@ else:
 class PrivateKeyUsagePeriodModel(PrivateKeyUsagePeriodModelBase):
     """Pydantic model for a :py:class:`~cg:cryptography.x509.PrivateKeyUsagePeriod` extension.
 
-    .. NOTE:: This class will not be able to produce a cryptography instance when using ``cryptography<45``.
-
     .. versionadded:: 2.3.0
     """
 

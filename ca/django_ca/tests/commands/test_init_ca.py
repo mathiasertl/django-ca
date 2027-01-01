@@ -61,7 +61,7 @@ from django_ca.tests.base.assertions import (
     assert_signature,
     assert_system_exit,
 )
-from django_ca.tests.base.constants import CERT_DATA, CRYPTOGRAPHY_VERSION, TIMESTAMPS
+from django_ca.tests.base.constants import CERT_DATA, TIMESTAMPS
 from django_ca.tests.base.utils import (
     DummyBackend,
     authority_information_access,
@@ -1698,7 +1698,6 @@ def test_key_size_with_unsupported_key_type(ca_name: str, key_type: str) -> None
         init_ca(ca_name, key_type=key_type, key_size=2048)
 
 
-@pytest.mark.skipif(CRYPTOGRAPHY_VERSION < (43,), reason="cryptography check was added in version 43")
 @pytest.mark.parametrize(
     ("value", "msg"),
     (

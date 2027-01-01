@@ -61,7 +61,6 @@ from django_ca.tests.base.utils import (
     tls_feature,
     uri,
 )
-from django_ca.typehints import CRYPTOGRAPHY_VERSION
 
 csr: bytes = CERT_DATA["root-cert"]["csr"]["parsed"].public_bytes(Encoding.PEM)
 
@@ -437,7 +436,6 @@ def test_extensions_with_non_default_critical(
     )
 
 
-@pytest.mark.skipif(CRYPTOGRAPHY_VERSION < (45,), reason="extension was added in version 45")
 @pytest.mark.parametrize(
     ("args", "expected"),
     (
@@ -480,7 +478,6 @@ def test_private_key_usage_period_extension_with_support(
     assert cert.extensions[ExtensionOID.PRIVATE_KEY_USAGE_PERIOD] == extension
 
 
-@pytest.mark.skipif(CRYPTOGRAPHY_VERSION < (45,), reason="extension was added in version 45")
 def test_private_key_usage_period_extension_with_not_after_before_not_before(
     usable_root: CertificateAuthority, subject: x509.Name
 ) -> None:
@@ -492,30 +489,6 @@ def test_private_key_usage_period_extension_with_not_after_before_not_before(
             private_key_usage_period_not_before=datetime(2011, 11, 4, 1, 5, 24),
             private_key_usage_period_not_after=datetime(2011, 11, 4, 0, 5, 23),
         )
-
-
-@pytest.mark.skipif(CRYPTOGRAPHY_VERSION >= (45,), reason="extension was added in version 45")
-@pytest.mark.parametrize(
-    "kwargs",
-    (
-        {"private_key_usage_period_not_before": datetime(2011, 11, 4, 0, 5, 23)},
-        {"private_key_usage_period_not_after": datetime(2011, 11, 4, 1, 5, 24)},
-        {
-            "private_key_usage_period_not_before": datetime(2011, 11, 4, 0, 5, 23),
-            "private_key_usage_period_not_after": datetime(2011, 11, 4, 1, 5, 24),
-        },
-    ),
-)
-def test_private_key_usage_period_extension_without_support(
-    usable_root: CertificateAuthority,
-    subject: x509.Name,
-    kwargs: dict[str, datetime],
-) -> None:
-    """Test error when extension is not supported."""
-    with assert_command_error(
-        r"^The installed version of cryptography does not support the PrivateKeyUsagePeriod extension\.$"
-    ):
-        sign_cert(usable_root, subject, **kwargs)
 
 
 def test_extensions_with_formatting(

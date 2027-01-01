@@ -35,7 +35,6 @@ from freezegun import freeze_time
 
 from django_ca import utils
 from django_ca.conf import model_settings
-from django_ca.tests.base.constants import CRYPTOGRAPHY_VERSION
 from django_ca.tests.base.doctest import doctest_module
 from django_ca.tests.base.utils import cn, country, dns
 from django_ca.utils import (
@@ -52,7 +51,6 @@ from django_ca.utils import (
 SuperclassTypeVar = typing.TypeVar("SuperclassTypeVar", bound=type[object])
 
 
-@pytest.mark.skipif(CRYPTOGRAPHY_VERSION < (47,), reason="Output changed in cryptography 47.")
 def test_doctests() -> None:
     """Load doctests."""
     failures, *_tests = doctest_module("django_ca.utils")

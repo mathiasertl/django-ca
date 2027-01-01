@@ -2,7 +2,7 @@
 
 ## Overview
 
-Single Django app (`ca/django_ca/`) for managing TLS certificate authorities. Not a monorepo. Python 3.11–3.15, Django 5.2/6.0/6.1, cryptography 50/51. Package manager: **`uv`** (required `>=0.14`).
+Single Django app (`ca/django_ca/`) for managing TLS certificate authorities. Not a monorepo. Python 3.11–3.15, Django 5.2/6.0/6.1, cryptography 51. Package manager: **`uv`** (required `>=0.14`).
 
 ## Context
 
@@ -193,4 +193,4 @@ tox -e faketime    # faketime -f +100y pytest --no-selenium
 tox -e pkg         # uv build
 ```
 
-Matrix: `py311-315 × dj5.2/6.0/6.1 × cg50/51 × pydantic2.14`. Requires `tox-uv`.
+Matrix: `py311-315 × dj5.2/6.0/6.1 × cg51 × pydantic2.14`. Requires `tox-uv`.
