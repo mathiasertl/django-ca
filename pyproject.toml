@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 
 [django-ca.release]
 # https://devguide.python.org/versions/#versions
-python = ["3.11", "3.12", "3.13", "3.14", "3.15"]
+python = ["3.12", "3.13", "3.14", "3.15"]
 # https://www.djangoproject.com/download/
 django = ["5.2", "6.1"]
 django-lts = "5.2"  # the current LTS version
@@ -108,7 +108,6 @@ classifiers = [
     "Intended Audience :: Developers",
     "Intended Audience :: System Administrators",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
@@ -123,10 +122,9 @@ classifiers = [
 dynamic = ["version"]
 
 # Dependency information
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = [
-    "Django~=5.2.0;python_version<'3.12'",
-    "Django>=5.2;python_version>='3.12'",
+    "Django>=5.2",
     "acme>=5.12",
     "asn1crypto>=1.5",
     "cryptography>=51",
@@ -528,6 +526,8 @@ ignore = [
     "SIM102", # Use a single `if` statement instead of nested `if` statements - sometimes preferred
     "SIM117", # Combine `with` statements - I prefer this sometimes
     "TRY004", # Prefer `TypeError` exception for invalid type - impossible to change API sometimes
+    "UP046", # Generic class uses `Generic` subclass instead of type parameters - not yet converted
+    "UP047", # Generic function should use type parameters - not yet converted
 ]
 unfixable = [
     "PLW1510", # `subprocess.run` without explicit `check` argument - not deemed safe
@@ -622,12 +622,10 @@ dev = [
     "requests-mock>=1.12.1",
     "selenium>=4.29.0",
     "semantic-version>=2.10.0",
-    "sphinx~=9.1.0;python_version>='3.12'",
-    "sphinx~=8.1.0;python_version<'3.12'",
+    "sphinx~=9.1.0",
     "sphinxcontrib-spelling>=8.0.1",
     "tabulate>=0.9.0",
     "termcolor>=2.5.0",
-    "tomli>=2.2.1 ; python_full_version < '3.11'",
     "sphinx-copybutton>=0.5.2",
     "structured-tutorials>=0.4.0",
     "rich>=14.2.0",
@@ -679,6 +677,6 @@ gunicorn = ["gunicorn>=23"]
 # NOTE: don't forget to add conflicts in [tool.uv] above.
 "DjangoLTS" = ["Django~=5.2.0"]
 "Django5.2" = ["Django~=5.2.0"]
-"Django6.1" = ["Django~=6.1.0;python_version>='3.12'"]
+"Django6.1" = ["Django~=6.1.0"]
 "cryptography51" = ["cryptography~=51.0"]
 "pydantic2.14" = ["pydantic~=2.14.0"]

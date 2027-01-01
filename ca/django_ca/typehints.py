@@ -15,7 +15,6 @@
 
 import argparse
 import ipaddress
-import sys
 from typing import TYPE_CHECKING, Any, Literal, TypedDict, TypeVar
 
 import packaging.version
@@ -36,13 +35,8 @@ CRYPTOGRAPHY_VERSION = packaging.version.parse(cryptography.__version__).release
 if TYPE_CHECKING:
     from django_ca import models
 
-if sys.version_info < (3, 12):  # pragma: only py<3.12
-    from typing_extensions import TypeAliasType as TypeAliasType  # noqa: PLC0414
-else:  # pragma: only py>=3.12
-    from typing import TypeAliasType as TypeAliasType  # noqa: PLC0414
-
 #: JSON serializable data.
-JSON = TypeAliasType("JSON", "dict[str, JSON] | list[JSON] | str | int | float | bool | None")
+type JSON = dict[str, JSON] | list[JSON] | str | int | float | bool | None
 
 
 class OCSPKeyBackendDict(TypedDict):

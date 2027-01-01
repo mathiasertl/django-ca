@@ -26,7 +26,7 @@ Documentation is available at https://django-ca.readthedocs.org/.
 4. Private key storage on the file system, in the database or in a Hardware Security Module (HSM).
 5. Management via command line and/or via Django's admin interface.
 6. Get email notifications about expiring certificates.
-7. Written in Python 3.11+, Django 5.2+ and cryptography 51+.
+7. Written in Python 3.12+, Django 5.2+ and cryptography 51+.
 
 Please see https://django-ca.readthedocs.org for more extensive documentation.
 

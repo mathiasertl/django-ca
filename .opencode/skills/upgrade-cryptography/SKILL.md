@@ -41,7 +41,7 @@ Give the user a short summary of what is relevant here, and point out anything w
 | `pyproject.toml`, `[django-ca.release]` | `cryptography = ["50", "51"]`. Everything else is checked against this list, oldest version first. |
 | `pyproject.toml`, `[dependency-groups]` | `"cryptography51" = ["cryptography~=51.0"]` |
 | `pyproject.toml`, `[tool.uv]` `conflicts` | List all `cryptographyXX` groups. The entry is commented out while there is only one version. |
-| `tox.ini`, `envlist` | `cg{50,51}`, in **every** `py{...}` line |
+| `tox.ini`, `envlist` | `cg{50,51}` |
 | `tox.ini`, `dependency_groups` | `cg51: cryptography51` |
 | `.github/workflows/tests.yml` | `cryptography-version` matrix and `NEWEST_CRYPTOGRAPHY` |
 | `AGENTS.md` | Versions in the overview and in the tox matrix |
@@ -54,9 +54,8 @@ grep -A1 '^name = "cryptography"' uv.lock     # must list every supported versio
 uv run python dev.py validate state
 ```
 
-`validate state` does **not** check `conflicts`, the `envlist` (it only prints `[DISABLED]`) or `AGENTS.md`.
-Check these yourself. If `uv lock` reports that two `cryptographyXX` groups are incompatible, `conflicts` is
-incomplete.
+`validate state` does **not** check `conflicts` or `AGENTS.md`. Check these yourself. If `uv lock`
+reports that two `cryptographyXX` groups are incompatible, `conflicts` is incomplete.
 
 ## 3. Update the changelog
 

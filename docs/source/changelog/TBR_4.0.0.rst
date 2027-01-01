@@ -66,6 +66,8 @@ No changes yet.
 Dependencies
 ************
 
+* **BACKWARDS INCOMPATIBLE:** Dropped support for Python 3.11 (fixes `#359
+  <https://github.com/mathiasertl/django-ca/issues/359>`_).
 * **BACKWARDS INCOMPATIBLE:** Dropped support for ``Django~=6.0.0`` (fixes `#359
   <https://github.com/mathiasertl/django-ca/issues/359>`_).
 * **BACKWARDS INCOMPATIBLE:** Dropped support for ``cryptography~=50.0`` (fixes `#359

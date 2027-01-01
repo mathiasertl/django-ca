@@ -235,9 +235,8 @@ def check_tox() -> int:
     )
 
     # pylint: enable=consider-using-f-string
-    # Check disabled as long as different Django versions support different Python versions
     if expected_env_list not in tox_config["tox"]["envlist"].splitlines():
-        errors += disabled(f"Expected envlist item not found: {expected_env_list}")
+        errors += err(f"Expected envlist item not found: {expected_env_list}")
 
     # Check that conditional dependencies are up-to-date
     for component in ["django", "cryptography", "pydantic"]:
@@ -325,8 +324,7 @@ def check_pyproject_toml() -> int:  # pylint: disable=too-many-locals
         expected_django_req += f",<{bound}"
 
     if expected_django_req not in install_requires:
-        # Check currently disabled due to python version specific qualifiers
-        errors += disabled(f"{expected_django_req}: Expected Django requirement not found.")
+        errors += err(f"{expected_django_req}: Expected Django requirement not found.")
 
     expected_cg_req = f"cryptography>={config.CRYPTOGRAPHY[0]}"
     if bound := config.UPPER_BOUNDS.get("cryptography"):
