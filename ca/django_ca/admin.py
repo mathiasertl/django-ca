@@ -710,8 +710,8 @@ class CertificateAdmin(DjangoObjectActions, CertificateMixin[Certificate], Certi
             )
 
             hash_algorithm_name: str | None = None
-            if ca.algorithm is not None:
-                hash_algorithm_name = constants.SIGNATURE_HASH_ALGORITHM_NAMES[type(ca.algorithm)]
+            if (ca_algorithm := ca.default_signing_algorithm) is not None:
+                hash_algorithm_name = constants.SIGNATURE_HASH_ALGORITHM_NAMES[type(ca_algorithm)]
 
             data[ca.pk] = {
                 "signature_hash_algorithm": hash_algorithm_name,
@@ -812,8 +812,8 @@ class CertificateAdmin(DjangoObjectActions, CertificateMixin[Certificate], Certi
             data["ca"] = ca
             data["subject"] = profile.subject
 
-            if ca.algorithm is not None:
-                hash_algorithm_name = constants.SIGNATURE_HASH_ALGORITHM_NAMES[type(ca.algorithm)]
+            if (ca_algorithm := ca.default_signing_algorithm) is not None:
+                hash_algorithm_name = constants.SIGNATURE_HASH_ALGORITHM_NAMES[type(ca_algorithm)]
 
             data.update(
                 {

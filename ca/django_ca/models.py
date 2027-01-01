@@ -908,7 +908,8 @@ class CertificateAuthority(X509CertMixin):  # type: ignore[django-manager-missin
         subject : :class:`~cg:cryptography.x509.Name`
             Subject for the certificate
         algorithm : :class:`~cg:cryptography.hazmat.primitives.hashes.HashAlgorithm`, optional
-            Hash algorithm used for signing the certificate, defaults to the algorithm used in the CA.
+            Hash algorithm used for signing the certificate, defaults to
+            :py:attr:`~django_ca.models.CertificateAuthority.default_signing_algorithm`.
         not_after : datetime, optional
             When the certificate expires. If not provided, the ``CA_DEFAULT_EXPIRES`` setting will be used.
         extensions : list of :py:class:`~cg:cryptography.x509.Extension`, optional
@@ -916,7 +917,7 @@ class CertificateAuthority(X509CertMixin):  # type: ignore[django-manager-missin
             provided here, see above for details.
         """
         if algorithm is None:
-            algorithm = self.algorithm
+            algorithm = self.default_signing_algorithm
 
         if not_after is None:
             not_after = timezone.now() + model_settings.CA_DEFAULT_EXPIRES
@@ -997,7 +998,8 @@ class CertificateAuthority(X509CertMixin):  # type: ignore[django-manager-missin
             any parameters.
         algorithm : |HashAlgorithm| or |Prehashed|, optional
             The algorithm used for signing with RSA and DSA-based keys or |Prehashed| if `data` is already
-            signed. The default is the algorithm is used for signing the CAs certificate.
+            signed. The default is
+            :py:attr:`~django_ca.models.CertificateAuthority.default_signing_algorithm`.
         padding : |AsymmetricPadding|, optional
             The padding used for signing with RSA-based keys. The default is |PSS| padding using the maximum
             salt length and |MGF1| with the value of `algorithm` as its algorithm.
@@ -1012,17 +1014,17 @@ class CertificateAuthority(X509CertMixin):  # type: ignore[django-manager-missin
         key_type = self.key_type
         if key_type == "RSA":
             if algorithm is None:
-                algorithm = cast(hashes.HashAlgorithm, self.algorithm)
+                algorithm = cast(hashes.HashAlgorithm, self.default_signing_algorithm)
 
             padding_algorithm = algorithm
             if padding is None:
                 if isinstance(padding_algorithm, Prehashed):
-                    # TYPEHINT NOTE: We know self.algorithm is not None for RSA keys
-                    padding_algorithm = cast(hashes.HashAlgorithm, self.algorithm)
+                    # TYPEHINT NOTE: The default signing algorithm is never None for RSA keys
+                    padding_algorithm = cast(hashes.HashAlgorithm, self.default_signing_algorithm)
 
                 padding = PSS(mgf=MGF1(padding_algorithm), salt_length=PSS.MAX_LENGTH)
         elif algorithm is None and key_type == "DSA":
-            algorithm = self.algorithm
+            algorithm = self.default_signing_algorithm
         elif signature_algorithm is None and key_type == "EC":
             signature_algorithm = ec.ECDSA(hashes.SHA512())
 
@@ -1047,8 +1049,9 @@ class CertificateAuthority(X509CertMixin):  # type: ignore[django-manager-missin
         certificates.
 
         The private key will use the same key type and key parameters as the CAs private key, and the signing
-        algorithm will be the same as the one used in the CAs certificate. The subject of the certificate will
-        mirror the CAs subject, with the CommonName updated to `OCSP Responder for {CommonName-of-CA}`.
+        algorithm will be the CAs :py:attr:`~django_ca.models.CertificateAuthority.default_signing_algorithm`.
+        The subject of the certificate will mirror the CAs subject, with the CommonName updated to `OCSP
+        Responder for {CommonName-of-CA}`.
 
         RFC 6960 does not specify much about what a certificate for an authorized responder should look like.
         The default ``ocsp`` profile will create a valid certificate that is usable for all known
@@ -1082,7 +1085,7 @@ class CertificateAuthority(X509CertMixin):  # type: ignore[django-manager-missin
         """
         now = datetime.now(tz=UTC)
         key_type = self.key_type
-        algorithm = self.algorithm
+        algorithm = self.default_signing_algorithm
         not_after = now + timedelta(days=self.ocsp_responder_key_validity)
         elliptic_curve = None
         key_size = None

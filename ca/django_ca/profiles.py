@@ -224,11 +224,11 @@ class Profile(ProfileConfigurationModel):
         if subject is None:
             subject = x509.Name([])
 
-        if algorithm is None and ca.algorithm:
+        if algorithm is None and ca.default_signing_algorithm is not None:
             if self.algorithm is not None:
                 algorithm = constants.SIGNATURE_HASH_ALGORITHM_TYPES[self.algorithm]()
             else:
-                algorithm = ca.algorithm
+                algorithm = ca.default_signing_algorithm
 
         # Make sure that expires is a fixed timestamp
         now = datetime.now(tz=UTC).replace(second=0, microsecond=0)

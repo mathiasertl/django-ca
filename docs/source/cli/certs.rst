@@ -148,7 +148,9 @@ Signature hash algorithms
 
 When using a certificate authority based on an RSA and Elliptic Curve (EC) private key, you can override the
 signature hash algorithm used for signing the certificate with the ``--algorithm`` parameter. By default, the
-hash algorithm that was used to sign the certificate authority will be used. See
+hash algorithm that was used to sign the certificate authority will be used. If the certificate authority was
+signed by a parent that does not use a hash algorithm (e.g. with an Ed448 or ML-DSA key), the default is
+configured via the :ref:`settings-ca-default-signature-hash-algorithm` setting. See
 :py:attr:`~django_ca.typehints.SignatureHashAlgorithmName` for a list of supported hash algorithms.
 
 For example, to sign a certificate using SHA-384:

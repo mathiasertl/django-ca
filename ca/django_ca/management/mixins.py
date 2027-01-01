@@ -713,7 +713,7 @@ class UsePrivateKeyMixin:
 
             # Make sure that the selected signature hash algorithm works for the CAs backend.
             algorithm = ca.key_backend.validate_signature_hash_algorithm(
-                ca.key_type, algorithm, default=ca.algorithm
+                ca.key_type, algorithm, default=ca.default_signing_algorithm
             )
 
             ca.check_usable(key_backend_options)

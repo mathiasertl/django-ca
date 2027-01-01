@@ -47,6 +47,9 @@ Command-line
 * :command:`manage.py init_ca`: The ``--key-size`` option now accepts any multiple of 1024, e.g. ``3072``.
   Previously, the value had to be a power of two (see `#338
   <https://github.com/mathiasertl/django-ca/issues/338>`_).
+* Fix signing certificates, CRLs and OCSP responder certificates with imported intermediate certificate
+  authorities if only one of the certificate authority and its parent has an Ed25519, Ed448 or ML-DSA key (see
+  `#330 <https://github.com/mathiasertl/django-ca/issues/330>`_).
 
 ***************
 Admin interface

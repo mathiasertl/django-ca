@@ -258,7 +258,7 @@ def assert_crl(
     else:
         parsed_crl = x509.load_der_x509_crl(crl)
     if algorithm is None:
-        algorithm = signer.algorithm
+        algorithm = signer.default_signing_algorithm
 
     public_key = signer.pub.loaded.public_key()
     if isinstance(

@@ -922,7 +922,10 @@ class CertificateRevocationListManager(CertificateRevocationListManagerBase):
 
         # Create the signed CRL
         crl = ca.key_backend.sign_certificate_revocation_list(
-            ca=ca, use_private_key_options=key_backend_options, builder=builder, algorithm=ca.algorithm
+            ca=ca,
+            use_private_key_options=key_backend_options,
+            builder=builder,
+            algorithm=ca.default_signing_algorithm,
         )
 
         # Store CRL in the database

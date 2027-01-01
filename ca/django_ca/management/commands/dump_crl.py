@@ -99,7 +99,7 @@ class Command(UsePrivateKeyMixin, BaseCommand):
         reasons: list[str] | None,
         **options: object,
     ) -> None:
-        key_backend_options, _algorithm = self.get_signing_options(ca, ca.algorithm, options)
+        key_backend_options, _algorithm = self.get_signing_options(ca, ca.default_signing_algorithm, options)
 
         next_update = datetime.now(tz=UTC) + expires
         only_some_reasons = None
