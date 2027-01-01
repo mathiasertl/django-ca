@@ -161,9 +161,9 @@ class Command(DevCommand):
 
         errors = validate_docker_image(release, docker_tag)
         info("Running tutorial...")
-        errors = self.run_tutorial(release, docker_tag)
+        errors += self.run_tutorial(release, docker_tag)
         info("Running tutorial with Alpine image...")
-        errors = self.run_tutorial(release, docker_tag, alpine=True)
+        errors += self.run_tutorial(release, docker_tag, alpine=True)
 
         if errors != 0:
             raise CommandError(f"A total of {errors} error(s) found!")
