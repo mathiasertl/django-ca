@@ -98,10 +98,6 @@ Validate that the tutorials are still working::
     $ ./dev.py validate docker
     $ ./dev.py validate docker-compose --no-rebuild
 
-.. WARNING::
-
-   Both commands ignore some errors, so also check the output for error messages.
-
 Also run the source tutorial::
 
     $ structured-tutorial -a postgres -a redis-broker -a redis-cache -a export_source tutorials/source/tutorial.yaml

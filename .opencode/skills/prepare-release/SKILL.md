@@ -118,12 +118,8 @@ uv run structured-tutorial -n -a postgres -a redis-broker -a redis-cache -a expo
 Without `--show-output`, the output of Docker is discarded and there is no progress for several minutes, as
 building the images also runs the test suite.
 
-**Do not rely on the exit code** of the two `validate` commands, they ignore some errors. Write the output to a
-file and check it:
-
-- There must be no `[ERR]` lines and no tracebacks.
-- `validate docker-compose` must print `Testdata still present after update.`, and for **every** distribution
-  `Created certificate via a http-01 challenge.` and `Created certificate via a dns-01 challenge.`
+Write the output to a file, so that you can find the cause if a command fails. Check the exit code of the command
+itself, not that of a pipe or a later command.
 
 If something fails, find the cause. Never skip a test without telling the user.
 
