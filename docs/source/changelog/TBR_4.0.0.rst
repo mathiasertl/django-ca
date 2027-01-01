@@ -12,7 +12,8 @@ No changes yet.
 ACMEv2
 ******
 
-No changes yet.
+* Add support for issuing certificates for :ref:`ML-DSA keys <cli_cas_ml_dsa>` (fixes `#332
+  <https://github.com/mathiasertl/django-ca/issues/332>`_).
 
 *************
 OCSP and CRLs

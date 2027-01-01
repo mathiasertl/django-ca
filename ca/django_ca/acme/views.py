@@ -85,6 +85,7 @@ from django_ca.models import (
     Certificate,
     CertificateAuthority,
 )
+from django_ca.profiles import profiles
 from django_ca.pydantic.validators import email_validator
 from django_ca.querysets import AcmeAccountQuerySet
 from django_ca.tasks import acme_issue_certificate, acme_validate_challenge
@@ -946,7 +947,7 @@ class AcmeOrderFinalizeView(AcmeMessageBaseView[CertificateRequest]):
 
         # Validate that the CSR can be used for signing a certificate.
         names_from_order = {auth.general_name for auth in authorizations}
-        validate_csr(csr, names_from_order)
+        validate_csr(csr, names_from_order, profiles[self.ca.acme_profile])
 
         return csr
 

@@ -47,6 +47,7 @@ from django_ca.models import (
     AcmeOrder,
     CertificateAuthority,
 )
+from django_ca.profiles import Profile
 from django_ca.tasks import acme_issue_certificate
 from django_ca.tests.acme.views.assertions import (
     assert_acme_problem,
@@ -88,6 +89,12 @@ def authz(authz: AcmeAuthorization) -> AcmeAuthorization:
     authz.status = AcmeAuthorization.STATUS_VALID
     authz.save()
     return authz
+
+
+@pytest.fixture
+def hostname() -> str:
+    """Override the global fixture, so that CSR fixtures use the name from the order."""
+    return HOST_NAME
 
 
 @pytest.fixture
@@ -437,24 +444,98 @@ def test_csr_bad_algorithm(
     assert_bad_csr(resp, "sha1: Insecure hash algorithm.", ca=root)
 
 
+@pytest.mark.usefixtures("authz")
 def test_csr_with_mldsa(
     django_capture_on_commit_callbacks: CaptureOnCommitCallbacks,
     client: Client,
     url: str,
     root: CertificateAuthority,
+    order: AcmeOrder,
     kid: str | None,
     mldsa_csr: x509.CertificateSigningRequest,
 ) -> None:
-    """Test that CSRs with an ML-DSA key are rejected."""
+    """Test that CSRs with an ML-DSA key are accepted."""
     message = CertificateRequest(csr=mldsa_csr)
     with (
         patch("django_ca.acme.views.run_task") as mockcm,
         django_capture_on_commit_callbacks(execute=True) as callbacks,
     ):
         resp = acme_request(client, url, root, message, kid=kid)
+    assert resp.status_code == HTTPStatus.OK, resp.content
+    assert_acme_response(resp, root)
+    assert len(callbacks) == 1
+    task_args = AcmeIssueCertificateTaskArgs(order_pk=order.pk, csr=mldsa_csr.public_bytes(Encoding.PEM))
+    assert mockcm.call_args_list == [mock.call(acme_issue_certificate, task_args)]
+
+    order.refresh_from_db()
+    assert order.status == AcmeOrder.STATUS_PROCESSING
+
+
+@pytest.mark.parametrize(
+    ("usages", "disallowed"),
+    (
+        (["digitalSignature", "keyEncipherment"], "keyEncipherment"),
+        (["dataEncipherment", "keyAgreement"], "dataEncipherment, keyAgreement"),
+    ),
+)
+def test_csr_with_mldsa_with_invalid_key_usage(
+    django_capture_on_commit_callbacks: CaptureOnCommitCallbacks,
+    client: Client,
+    url: str,
+    root: CertificateAuthority,
+    order: AcmeOrder,
+    kid: str | None,
+    mldsa_csr: x509.CertificateSigningRequest,
+    usages: list[str],
+    disallowed: str,
+) -> None:
+    """Test that the CSR is rejected if the profile sets a key usage that is not valid for ML-DSA keys."""
+    profile = Profile(name=root.acme_profile, extensions={"key_usage": {"value": usages}})
+    message = CertificateRequest(csr=mldsa_csr)
+    with (
+        patch("django_ca.acme.views.profiles", {root.acme_profile: profile}),
+        patch("django_ca.acme.views.run_task") as mockcm,
+        django_capture_on_commit_callbacks(execute=True) as callbacks,
+    ):
+        resp = acme_request(client, url, root, message, kid=kid)
     assert len(callbacks) == 0
     mockcm.assert_not_called()
-    assert_bad_csr(resp, "ML-DSA keys are not supported.", ca=root)
+    assert_bad_csr(resp, f"Key usage not allowed for ML-DSA keys: {disallowed}", ca=root)
+
+    # The client can still finalize the order with a CSR for a different key.
+    order.refresh_from_db()
+    assert order.status == AcmeOrder.STATUS_READY
+
+
+@pytest.mark.parametrize("extensions", ({}, {"key_usage": None}))
+@pytest.mark.usefixtures("authz")
+def test_csr_with_mldsa_without_key_usage(
+    client: Client,
+    url: str,
+    root: CertificateAuthority,
+    kid: str | None,
+    mldsa_csr: x509.CertificateSigningRequest,
+    extensions: dict[str, None],
+) -> None:
+    """Test that CSRs with an ML-DSA key are accepted if the profile does not set a key usage."""
+    profile = Profile(name=root.acme_profile, extensions=extensions)
+    message = CertificateRequest(csr=mldsa_csr)
+    with patch("django_ca.acme.views.profiles", {root.acme_profile: profile}):
+        resp = acme_request(client, url, root, message, kid=kid)
+    assert resp.status_code == HTTPStatus.OK, resp.content
+    assert_acme_response(resp, root)
+
+
+@pytest.mark.usefixtures("authz")
+def test_csr_with_rsa_with_key_encipherment(
+    client: Client, url: str, message: CertificateRequest, root: CertificateAuthority, kid: str | None
+) -> None:
+    """Test that a key usage that is not valid for ML-DSA keys can still be used for RSA keys."""
+    profile = Profile(name=root.acme_profile, extensions={"key_usage": {"value": ["keyEncipherment"]}})
+    with patch("django_ca.acme.views.profiles", {root.acme_profile: profile}):
+        resp = acme_request(client, url, root, message, kid=kid)
+    assert resp.status_code == HTTPStatus.OK, resp.content
+    assert_acme_response(resp, root)
 
 
 def test_csr_valid_subject(

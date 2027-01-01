@@ -37,10 +37,23 @@ The following things are known to not yet work:
 * External account bindings
 * CAA validation (django-ca will happily issue certificates for google.com etc.)
 * Wildcard certificates
-* Certificates for :ref:`ML-DSA keys <cli_cas_ml_dsa>`
 * Account keys other than RSA keys and EC keys using the ``secp256r1``, ``secp384r1`` or ``secp521r1`` curve
 * Revoking a certificate with its own private key (instead of the account key), if the certificate does not
   use one of the key types supported for account keys
+
+***********
+ML-DSA keys
+***********
+
+.. versionadded:: 4.0.0
+
+You can use ACMEv2 to get certificates for :ref:`ML-DSA keys <cli_cas_ml_dsa>`, if your ACME client supports
+them. The account key must still use one of the supported key types (see above).
+
+ML-DSA keys can only be used for signatures. If the :doc:`profile </profiles>` used by the certificate
+authority for ACMEv2 sets a key usage that is not allowed for ML-DSA keys (e.g. ``keyEncipherment``), requests
+for such certificates are rejected with a ``badCSR`` error. The preconfigured profiles can be used with ML-DSA
+keys.
 
 *****
 Usage

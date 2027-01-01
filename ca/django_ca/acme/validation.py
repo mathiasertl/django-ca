@@ -26,8 +26,9 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.x509.oid import NameOID
 
 from django_ca.acme.errors import AcmeBadCSR
-from django_ca.constants import MLDSA_PUBLIC_KEY_TYPES
+from django_ca.extensions.utils import validate_key_usage
 from django_ca.models import AcmeAuthorization, AcmeChallenge
+from django_ca.profiles import Profile
 from django_ca.utils import check_name
 
 log = logging.getLogger(__name__)
@@ -131,9 +132,11 @@ def validate_dns_01(challenge: AcmeChallenge, timeout: int = 1) -> bool:
 
 
 def validate_csr(
-    csr: x509.CertificateSigningRequest, names_from_order: set[x509.DNSName | x509.IPAddress]
+    csr: x509.CertificateSigningRequest,
+    names_from_order: set[x509.DNSName | x509.IPAddress],
+    profile: Profile,
 ) -> None:
-    """Validate that the CSR is usable to issue a certificate via ACME."""
+    """Validate that the CSR is usable to issue a certificate via ACME, using the given `profile`."""
     # Do not accept MD5 or SHA1 signatures
     hash_algorithm = csr.signature_hash_algorithm
     if hasattr(hashes, "MD5") and isinstance(hash_algorithm, hashes.MD5):
@@ -144,9 +147,13 @@ def validate_csr(
     if csr.is_signature_valid is False:
         raise AcmeBadCSR(detail="CSR signature is not valid.")
 
-    # ML-DSA keys are not (yet) supported via ACME.
-    if isinstance(csr.public_key(), MLDSA_PUBLIC_KEY_TYPES):
-        raise AcmeBadCSR(detail="ML-DSA keys are not supported.")
+    # RFC 9881, section 5: ML-DSA keys do not allow all key usages. The key usage is set by the profile. Check
+    # it here to give the client a useful error, as issuing the certificate would fail otherwise.
+    profile_extensions = [ext.cryptography for ext in profile.extensions.values() if ext is not None]
+    try:
+        validate_key_usage(csr.public_key(), profile_extensions)
+    except ValueError as ex:
+        raise AcmeBadCSR(detail=str(ex)) from ex
 
     # Perform sanity checks on the CSRs subject.
     # NOTE: certbot does *not* set any subject at all

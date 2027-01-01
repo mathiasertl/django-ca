@@ -42,9 +42,10 @@ from django_ca.models import (
     Certificate,
     CertificateAuthority,
 )
+from django_ca.profiles import Profile
 from django_ca.tasks import acme_issue_certificate
 from django_ca.tests.base.constants import CERT_DATA, TIMESTAMPS
-from django_ca.tests.base.utils import dns, subject_alternative_name
+from django_ca.tests.base.utils import dns, key_usage, subject_alternative_name
 
 pytestmark = [pytest.mark.freeze_time(TIMESTAMPS["everything_valid"])]
 
@@ -251,6 +252,40 @@ def test_csr_with_unknown_common_name(
     acme_issue_certificate(AcmeIssueCertificateTaskArgs(order_pk=acme_order.pk, csr=csr))
 
     assert_invalid_csr(caplog, acme_order)
+
+
+def test_csr_with_mldsa_with_invalid_key_usage(
+    caplog: LogCaptureFixture,
+    usable_root: CertificateAuthority,
+    acme_order: AcmeOrder,
+    mldsa_csr: x509.CertificateSigningRequest,
+) -> None:
+    """Test a CSR with an ML-DSA key if the profile sets a key usage that is not valid for such keys."""
+    name = usable_root.acme_profile
+    profile = Profile(name=name, extensions={"key_usage": {"value": ["keyEncipherment"]}})
+    csr = mldsa_csr.public_bytes(Encoding.PEM)
+
+    with mock.patch("django_ca.tasks.profiles", {name: profile}):
+        acme_issue_certificate(AcmeIssueCertificateTaskArgs(order_pk=acme_order.pk, csr=csr))
+
+    assert_invalid_csr(caplog, acme_order)
+
+
+def test_csr_with_mldsa(
+    usable_root: CertificateAuthority, acme_order: AcmeOrder, mldsa_csr: x509.CertificateSigningRequest
+) -> None:
+    """Test issuing a certificate for an ML-DSA key."""
+    csr = mldsa_csr.public_bytes(Encoding.PEM)
+
+    acme_issue_certificate(AcmeIssueCertificateTaskArgs(order_pk=acme_order.pk, csr=csr))
+
+    acme_order.refresh_from_db()
+    assert acme_order.status == AcmeOrder.STATUS_VALID
+    cert = acme_order.acmecertificate.cert
+    assert cert is not None, "Check to make mypy happy"
+    assert cert.pub.loaded.public_key() == mldsa_csr.public_key()
+    assert cert.extensions[ExtensionOID.KEY_USAGE] == key_usage(digital_signature=True)
+    cert.pub.loaded.verify_directly_issued_by(usable_root.pub.loaded)
 
 
 @pytest.mark.parametrize("use_tz", (True, False))

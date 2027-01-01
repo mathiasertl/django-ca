@@ -430,8 +430,10 @@ def acme_issue_certificate(data: AcmeIssueCertificateTaskArgs) -> None:
     # NOTE: load_pem_x509_csr() cannot raise here, as AcmeIssueCertificateTaskArgs already parsed the CSR.
     names_from_order = {auth.general_name for auth in authorizations}
     csr = x509.load_pem_x509_csr(data.csr)
+    ca: CertificateAuthority = order.account.ca
+    profile = profiles[ca.acme_profile]
     try:
-        validate_csr(csr, names_from_order)
+        validate_csr(csr, names_from_order, profile)
     except AcmeException:
         # Logged as critical, as the view already validated the CSR. Any issue indicates a more serious
         # problem, so the client only gets the generic error. The details are in the logged traceback, as
@@ -456,9 +458,6 @@ def acme_issue_certificate(data: AcmeIssueCertificateTaskArgs) -> None:
             value=subject_alternative_names,
         )
     ]
-
-    ca: CertificateAuthority = order.account.ca
-    profile = profiles[ca.acme_profile]
 
     # Honor not_after from the order if set
     if order.not_after:
