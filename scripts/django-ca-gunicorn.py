@@ -15,8 +15,7 @@
 
 """Start Gunicorn (installed as ``django-ca-gunicorn`` in the Docker image).
 
-Any command-line arguments are passed to ``gunicorn``. Replaces ``gunicorn.sh`` (deprecated, will be removed
-in ``django-ca==4.0.0``).
+Any command-line arguments are passed to ``gunicorn``.
 """
 
 import os

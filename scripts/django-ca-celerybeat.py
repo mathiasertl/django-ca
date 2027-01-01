@@ -15,8 +15,7 @@
 
 """Start Celery beat (installed as ``django-ca-celerybeat`` in the Docker image).
 
-Any command-line arguments are passed to ``celery beat``. Replaces ``celerybeat.sh`` (deprecated, will be
-removed in ``django-ca==4.0.0``).
+Any command-line arguments are passed to ``celery beat``.
 """
 
 import sys

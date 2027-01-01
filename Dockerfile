@@ -155,11 +155,9 @@ RUN ln -s /usr/src/django-ca/ca/manage.py /usr/local/bin/manage
 
 COPY scripts/ /usr/src/django-ca/scripts/
 # Wrapper scripts are installed without the .py suffix (e.g. "django-ca-gunicorn").
-# Legacy shell scripts (celery.sh, ...) are still installed until django-ca~=4.0.0 (see deprecation notices).
 RUN for script in /usr/src/django-ca/scripts/django-ca-*.py; do \
         ln -s "${script}" "/usr/local/bin/$(basename "${script}" .py)"; \
-    done && \
-    ln -s /usr/src/django-ca/scripts/*.sh /usr/local/bin/
+    done
 
 # NOTE: Kubernetes’ runAsNonRoot can only verify numeric IDs, not names.
 USER 9000:9000

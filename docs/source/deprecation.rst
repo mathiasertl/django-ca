@@ -11,17 +11,3 @@ This page shows
 * Support for DSA keys will be dropped.
 * The defaults for :ref:`CA_DEFAULT_EXPIRES <settings-ca-default-expires>` and :ref:`CA_ACME_MAX_CERT_VALIDITY
   <CA_ACME_MAX_CERT_VALIDITY>` will be reduced to 47 days (announced with 3.0.0).
-
-Docker images
-=============
-
-* Support for old wrapper scripts (``celery.sh``, ``celerybeat.sh`` and ``gunicorn.sh``) will be dropped.
-  Use the new names instead:
-
-  ================= ========================
-  Old name          New name
-  ================= ========================
-  ``celerybeat.sh`` ``django-ca-celerybeat``
-  ``celery.sh``     ``django-ca-celery``
-  ``gunicorn.sh``   ``django-ca-gunicorn``
-  ================= ========================

@@ -15,8 +15,7 @@
 
 """Start a Celery worker (installed as ``django-ca-celery`` in the Docker image).
 
-Any command-line arguments are passed to ``celery worker``. Replaces ``celery.sh`` (deprecated, will be
-removed in ``django-ca==4.0.0``).
+Any command-line arguments are passed to ``celery worker``.
 """
 
 import sys

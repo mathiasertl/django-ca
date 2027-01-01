@@ -141,3 +141,14 @@ Docker images
 * **BACKWARDS INCOMPATIBLE:** Dropped support for Alpine-based images (fixes `#361
   <https://github.com/mathiasertl/django-ca/issues/361>`_). If you use an image with an ``-alpine`` suffix,
   remove the suffix to use the default image instead.
+* **BACKWARDS INCOMPATIBLE:** Removed the old shell-based wrapper scripts (fixes `#362
+  <https://github.com/mathiasertl/django-ca/issues/362>`_). If you use them in a custom Docker or Docker Compose
+  setup, use the new names instead:
+
+  ================= ========================
+  Old name          New name
+  ================= ========================
+  ``celerybeat.sh`` ``django-ca-celerybeat``
+  ``celery.sh``     ``django-ca-celery``
+  ``gunicorn.sh``   ``django-ca-gunicorn``
+  ================= ========================
