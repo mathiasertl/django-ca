@@ -40,7 +40,7 @@ from django.utils.module_loading import import_string
 from django_ca import constants
 from django_ca.conf import KeyBackendConfigurationModel, model_settings
 from django_ca.constants import DEFAULT_KEY_BACKEND_KEY, SIGNATURE_HASH_ALGORITHM_NAMES
-from django_ca.pydantic.type_aliases import PowerOfTwoInt
+from django_ca.pydantic.type_aliases import KeySizeInt
 from django_ca.typehints import (
     ArgumentGroup,
     CertificateExtension,
@@ -60,7 +60,7 @@ class CreatePrivateKeyOptionsBaseModel(BaseModel):
     """Base model for creating private keys that shares common fields and validators."""
 
     key_type: ParsableKeyType
-    key_size: Annotated[PowerOfTwoInt, Field(ge=model_settings.CA_MIN_KEY_SIZE)] | None = None
+    key_size: Annotated[KeySizeInt, Field(ge=model_settings.CA_MIN_KEY_SIZE)] | None = None
 
     @model_validator(mode="after")
     def validate_key_size(self) -> Self:

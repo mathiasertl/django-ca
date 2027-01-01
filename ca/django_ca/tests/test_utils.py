@@ -437,6 +437,8 @@ class ValidatePrivateKeyParametersTest(TestCase):
         """Test valid parameters."""
         assert validate_private_key_parameters("RSA", 8192, None) == (8192, None)
         assert validate_private_key_parameters("DSA", 8192, None) == (8192, None)
+        assert validate_private_key_parameters("RSA", 3072, None) == (3072, None)
+        assert validate_private_key_parameters("DSA", 3072, None) == (3072, None)
 
         key_size, elliptic_curve = validate_private_key_parameters("EC", None, ec.BrainpoolP384R1())
         assert key_size is None
@@ -452,11 +454,11 @@ class ValidatePrivateKeyParametersTest(TestCase):
         with pytest.raises(ValueError, match=r"^foo: Key size must be an int\.$"):
             validate_private_key_parameters("RSA", "foo", None)  # type: ignore[call-overload]
 
-        with pytest.raises(ValueError, match=r"^4000: Key size must be a power of two$"):
+        with pytest.raises(ValueError, match=r"^4000: Key size must be a positive multiple of 1024$"):
             validate_private_key_parameters("RSA", 4000, None)
 
-        with pytest.raises(ValueError, match=r"^16: Key size must be least 2048 bits$"):
-            validate_private_key_parameters("RSA", 16, None)
+        with pytest.raises(ValueError, match=r"^1024: Key size must be least 2048 bits$"):
+            validate_private_key_parameters("RSA", 1024, None)
 
         with pytest.raises(ValueError, match=r"^Key size is not supported for EC keys\.$"):
             validate_private_key_parameters("EC", key_size, elliptic_curve)

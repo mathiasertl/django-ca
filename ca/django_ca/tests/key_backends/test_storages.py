@@ -29,7 +29,7 @@ from django_ca.models import CertificateAuthority
 from django_ca.tests.key_backends.conftest import KeyBackendTestBase
 
 
-@pytest.mark.parametrize("key_size", (2048, 4096, 8192))
+@pytest.mark.parametrize("key_size", (2048, 3072, 4096, 5120, 8192))
 def test_private_key_options_key_size(key_size: int) -> None:
     """Test valid key sizes for private key options."""
     model = StoragesCreatePrivateKeyOptions(
@@ -38,7 +38,9 @@ def test_private_key_options_key_size(key_size: int) -> None:
     assert model.key_size == key_size
 
 
-@pytest.mark.parametrize("key_size", (-2048, -1, 0, 1, 1023, 1025, 2047, 2049, 8191, 8193, 1000, 2000, 3000))
+@pytest.mark.parametrize(
+    "key_size", (-2048, -1, 0, 1, 1023, 1024, 1025, 2047, 2049, 8191, 8193, 1000, 2000, 3000)
+)
 def test_private_key_options_with_invalid_key_size(key_size: int) -> None:
     """Test invalid key sizes for private key options."""
     with pytest.raises(ValueError):  # noqa: PT011  # pydantic controls the message

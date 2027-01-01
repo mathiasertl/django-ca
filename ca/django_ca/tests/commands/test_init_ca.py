@@ -1655,13 +1655,13 @@ def test_small_key_size(ca_name: str) -> None:
         assert_command_error(r"^key_size: Input should be greater than or equal to 2048$"),
         assert_create_ca_signals(False, False),
     ):
-        init_ca(ca_name, key_size=256)
+        init_ca(ca_name, key_size=1024)
 
 
-def test_key_not_power_of_two(ca_name: str) -> None:
+def test_invalid_key_size(ca_name: str) -> None:
     """Test creating a key with invalid key size."""
     with (
-        assert_command_error(r"^key_size: Value error, 2049: Must be a power of two$"),
+        assert_command_error(r"^key_size: Value error, 2049: Must be a positive multiple of 1024$"),
         assert_create_ca_signals(False, False),
     ):
         init_ca(ca_name, key_size=2049)

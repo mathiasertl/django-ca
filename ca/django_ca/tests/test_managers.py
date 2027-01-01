@@ -101,6 +101,20 @@ def test_init(ca_name: str, subject: x509.Name, key_backend: StoragesBackend) ->
 
 
 @pytest.mark.django_db
+def test_init_with_3072_bit_key(ca_name: str, subject: x509.Name, key_backend: StoragesBackend) -> None:
+    """Create a CA with a key size that is not a power of two."""
+    expires = datetime.now(tz=UTC) + timedelta(days=10)
+    options = StoragesCreatePrivateKeyOptions(key_type="RSA", password=None, path=Path("ca"), key_size=3072)
+    with assert_create_ca_signals():
+        ca = CertificateAuthority.objects.init(ca_name, key_backend, options, subject, expires)
+    assert_ca_properties(ca, ca_name)
+    assert_certificate(ca, subject)
+    public_key = ca.pub.loaded.public_key()
+    assert isinstance(public_key, rsa.RSAPublicKey)
+    assert public_key.key_size == 3072
+
+
+@pytest.mark.django_db
 def test_init_with_dsa(ca_name: str, subject: x509.Name, key_backend: StoragesBackend) -> None:
     """Create a DSA-based CA."""
     expires = datetime.now(tz=UTC) + timedelta(days=10)

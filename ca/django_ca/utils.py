@@ -41,7 +41,7 @@ from django_ca.constants import MULTIPLE_OIDS, NAME_OID_DISPLAY_NAMES
 from django_ca.pydantic.validators import (
     dns_validator,
     email_validator,
-    is_power_two_validator,
+    key_size_validator,
     url_validator,
 )
 from django_ca.typehints import EncodingNames, MLDSAKeyType, ParsableKeyType, SignatureHashAlgorithm
@@ -394,7 +394,7 @@ def validate_private_key_parameters(
     >>> validate_private_key_parameters('RSA', 4000, None)
     Traceback (most recent call last):
         ...
-    ValueError: 4000: Key size must be a power of two
+    ValueError: 4000: Key size must be a positive multiple of 1024
     """
     if key_type not in constants.PARSABLE_KEY_TYPES:
         raise ValueError(f"{key_type}: Unknown key type")
@@ -405,9 +405,9 @@ def validate_private_key_parameters(
         if not isinstance(key_size, int):
             raise ValueError(f"{key_size}: Key size must be an int.")
         try:
-            is_power_two_validator(key_size)
+            key_size_validator(key_size)
         except ValueError as ex:
-            raise ValueError(f"{key_size}: Key size must be a power of two") from ex
+            raise ValueError(f"{key_size}: Key size must be a positive multiple of 1024") from ex
         if key_size < model_settings.CA_MIN_KEY_SIZE:
             raise ValueError(f"{key_size}: Key size must be least {model_settings.CA_MIN_KEY_SIZE} bits")
 
