@@ -179,13 +179,6 @@ def int_to_hex_parser(value: object) -> object:
     return value
 
 
-def is_power_two_validator(value: int) -> int:
-    """Validate that a given integer is a power of two."""
-    if not (value != 0 and ((value & (value - 1)) == 0)):
-        raise ValueError(f"{value}: Must be a power of two")
-    return value
-
-
 def key_size_validator(value: int) -> int:
     """Validate that a given integer is a valid RSA/DSA key size (a positive multiple of 1024).
 

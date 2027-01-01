@@ -66,6 +66,11 @@ Python API
   and the options for creating private keys now accept RSA and DSA key sizes that are a multiple of 1024, e.g.
   ``3072``. Previously, key sizes had to be a power of two (see `#338
   <https://github.com/mathiasertl/django-ca/issues/338>`_).
+* **BACKWARDS INCOMPATIBLE:** ``django_ca.pydantic.validators.is_power_two_validator`` and
+  ``django_ca.pydantic.type_aliases.PowerOfTwoInt`` were removed. Use
+  :py:func:`~django_ca.pydantic.validators.key_size_validator` and
+  :py:data:`~django_ca.pydantic.type_aliases.KeySizeInt` instead (see `#338
+  <https://github.com/mathiasertl/django-ca/issues/338>`_).
 
 *****
 Views

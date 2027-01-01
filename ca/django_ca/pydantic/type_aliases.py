@@ -30,7 +30,6 @@ from django_ca.pydantic.validators import (
     elliptic_curve_validator,
     future_validator,
     int_to_hex_parser,
-    is_power_two_validator,
     key_size_validator,
     non_empty_validator,
     oid_parser,
@@ -83,12 +82,6 @@ CertificateRevocationListReasonCode = Annotated[
 #: Note that this type alias does not validate :ref:`settings-ca-min-key-size`, as validators in this module
 #: must not use any settings, as this would cause a circular import.
 KeySizeInt = Annotated[int, AfterValidator(key_size_validator)]
-
-#: A type alias for an integer that is a power of two, e.g. an RSA/DSA KeySize.
-#:
-#: Note that this type alias does not validate :ref:`settings-ca-min-key-size`, as validators in this module
-#: must not use any settings, as this would cause a circular import.
-PowerOfTwoInt = Annotated[int, AfterValidator(is_power_two_validator)]
 
 #: A certificate serial as a hex string, as they are stored in the database.
 #:
