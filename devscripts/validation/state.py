@@ -477,7 +477,10 @@ class Command(DevCommand):
     def handle(self, args: argparse.Namespace) -> None:
         OutputState.quiet = args.quiet
         OutputState.pending_path = None
-        release_branch = args.release_branch or os.environ.get("GITHUB_REF_NAME", "").startswith("release/")
+        # GITHUB_REF_NAME is the branch for pushes, GITHUB_BASE_REF is the target branch for pull requests.
+        release_branch = args.release_branch or any(
+            os.environ.get(name, "").startswith("release/") for name in ("GITHUB_REF_NAME", "GITHUB_BASE_REF")
+        )
 
         total_errors = check(check_github_actions_tests, release_branch)
         total_errors += check(check_tox)
