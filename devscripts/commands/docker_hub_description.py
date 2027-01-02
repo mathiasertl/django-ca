@@ -11,17 +11,22 @@
 # You should have received a copy of the GNU General Public License along with django-ca. If not, see
 # <http://www.gnu.org/licenses/>.
 
-"""Generate the description for Docker Hub."""
+"""Generate and upload the description for Docker Hub."""
 
 import argparse
+import os
 import re
 import subprocess
 from collections.abc import Iterable
 
+import requests
 import yaml
 
 from devscripts import config
 from devscripts.commands import CommandError, DevCommand
+from devscripts.out import ok
+
+DOCKER_HUB_API = "https://hub.docker.com/v2"
 
 # Maximum size of the description on Docker Hub.
 MAX_BYTES = 25000
@@ -50,14 +55,24 @@ def newest_patch_releases(versions: Iterable[str], minors: set[tuple[int, ...]] 
 class Command(DevCommand):
     """Class implementing the ``dev.py docker-hub-description`` command."""
 
-    help_text = "Generate the description for Docker Hub."
-    description = "Print the description for Docker Hub: README.md with an added chapter on available tags."
+    help_text = "Generate or update the description for Docker Hub."
+    description = (
+        "Print the description for Docker Hub: README.md with an added chapter on available tags. Use "
+        "--upload to update it on Docker Hub instead."
+    )
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument(
             "--ref",
             help="Git reference to read files from. By default, README.md is read from the tag of the newest "
             "release, and the list of updated releases from origin/main.",
+        )
+        parser.add_argument(
+            "--upload",
+            action="store_true",
+            default=False,
+            help="Update the description on Docker Hub. Requires the environment variables "
+            "DOCKER_HUB_USERNAME and DOCKER_HUB_TOKEN. The token needs read, write and delete permissions.",
         )
 
     def git(self, *args: str) -> str:
@@ -146,5 +161,40 @@ class Command(DevCommand):
             raise CommandError(f"Description is too long ({size} bytes, maximum is {MAX_BYTES}).")
         return description
 
+    def request(
+        self, method: str, path: str, data: dict[str, str], token: str | None = None
+    ) -> requests.Response:
+        """Send a request to the Docker Hub API."""
+        headers = {"Authorization": f"Bearer {token}"} if token else {}
+        try:
+            response = requests.request(
+                method, f"{DOCKER_HUB_API}{path}", json=data, headers=headers, timeout=30
+            )
+        except requests.RequestException as ex:
+            raise CommandError(f"{method} {path}: {ex}") from ex
+        if not response.ok:
+            raise CommandError(f"{method} {path}: HTTP {response.status_code}: {response.text[:500]}")
+        return response
+
+    def upload(self, description: str) -> None:
+        """Update the description on Docker Hub."""
+        username, token = os.environ.get("DOCKER_HUB_USERNAME"), os.environ.get("DOCKER_HUB_TOKEN")
+        if not username or not token:
+            raise CommandError("DOCKER_HUB_USERNAME and DOCKER_HUB_TOKEN must be set.")
+
+        response = self.request("POST", "/auth/token", {"identifier": username, "secret": token})
+        access_token = response.json()["access_token"]
+
+        # NOTE: PATCH is not mentioned in the API documentation for repositories, but other tools use it (e.g.
+        # https://github.com/peter-evans/dockerhub-description).
+        self.request(
+            "PATCH", f"/repositories/{config.DOCKER_TAG}", {"full_description": description}, access_token
+        )
+        ok(f"Updated description of {config.DOCKER_TAG} on Docker Hub.")
+
     def handle(self, args: argparse.Namespace) -> None:
-        print(self.get_description(args.ref), end="")
+        description = self.get_description(args.ref)
+        if args.upload:
+            self.upload(description)
+        else:
+            print(description, end="")
