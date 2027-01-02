@@ -189,3 +189,6 @@ Docker images
   ``celery.sh``     ``django-ca-celery``
   ``gunicorn.sh``   ``django-ca-gunicorn``
   ================= ========================
+
+* The ``latest`` tag is now only set for the newest release. Previously, it was also set for pre-releases and
+  patch releases of older versions (see `#389 <https://github.com/mathiasertl/django-ca/issues/389>`_).

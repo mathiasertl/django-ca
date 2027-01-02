@@ -57,7 +57,7 @@ Look up current versions, do not rely on memory:
 | `compose.yaml` | `${DJANGO_CA_VERSION:-latest}` to `${DJANGO_CA_VERSION:-3.3.0}`, for all three services |
 | `docs/source/quickstart/docker_compose.rst` | Add a row to the table of versions, mark changes in **bold**, keep at most ten rows |
 | `docs/source/quickstart/as_app.rst` | Same for this table. The row may already exist, then compare it with `pyproject.toml`. |
-| `.github/workflows/docker-maintenance.yml` | `NEWEST_DJANGO_CA: "3.3.0"`, and `version: [ "3.2.0", "3.3.0" ]` (the two newest releases) |
+| `.github/workflows/docker-maintenance.yml` | `version: [ "3.2.0", "3.3.0" ]` (the two newest releases) |
 
 - The date is the current date in **UTC** (`date -u +%F`), and has to be the day the tag is created.
 - `docker-maintenance.yml` runs every Monday and checks out `release/3.3.0`, so it fails until `finish-release`

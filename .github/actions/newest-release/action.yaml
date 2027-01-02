@@ -1,0 +1,15 @@
+name: Get newest release
+description: "Determine the newest release based on git tags. Requires a checkout with `fetch-depth: 0`."
+outputs:
+  version:
+    value: ${{ steps.newest-release.outputs.version }}
+    description: "The newest release, ignoring pre-releases"
+runs:
+  using: "composite"
+  steps:
+    - name: Get newest release
+      id: newest-release
+      shell: bash
+      run: |
+        VERSION=$(git tag --list | grep -xE '[0-9]+\.[0-9]+\.[0-9]+' | sort -V | tail -n 1)
+        echo "version=$VERSION" | tee -a "$GITHUB_OUTPUT"

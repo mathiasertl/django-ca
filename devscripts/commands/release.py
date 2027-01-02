@@ -88,8 +88,6 @@ class Command(DevCommand):
         path = Path(".github", "workflows", "docker-maintenance.yml")
         with open(config.ROOT_DIR / path, encoding="utf-8") as stream:
             workflow = self.yaml.safe_load(stream)
-        if workflow["env"]["NEWEST_DJANGO_CA"] != release:
-            raise CommandError(f"{path}: NEWEST_DJANGO_CA was not updated.")
         if release not in workflow["jobs"]["build"]["strategy"]["matrix"]["version"]:
             raise CommandError(f"{path}: matrix does not contain {release}.")
 

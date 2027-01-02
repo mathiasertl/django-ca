@@ -22,6 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       django-ca-version: ${{ steps.django-ca-version.outputs.DJANGO_CA_VERSION }}
+      newest-release: ${{ steps.newest-release.outputs.version }}
     steps:
       - name: Acquire sources
         uses: actions/checkout@v7.0.1
@@ -48,6 +49,10 @@ jobs:
       - name: Export version
         id: django-ca-version
         run: echo "DJANGO_CA_VERSION=$DJANGO_CA_VERSION" | tee -a $GITHUB_OUTPUT
+
+      - name: Get newest release
+        id: newest-release
+        uses: ./.github/actions/newest-release
 
   test:
     name: Test main image
@@ -130,8 +135,8 @@ jobs:
           push: ${{ startsWith(github.ref, 'refs/tags/') }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           version: ${{ env.DJANGO_CA_VERSION }}
-          # Build `latest` flavor when building a tag (== new release)
-          latest: ${{ startsWith(github.ref, 'refs/tags/') }}
+          # Build `latest` flavor only for the newest release, not for pre-releases or patches to older releases
+          latest: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name == needs.calc-version.outputs.newest-release }}
           add-date-suffix: ${{ startsWith(github.ref, 'refs/tags/') }}
 
   upload:

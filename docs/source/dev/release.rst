@@ -37,8 +37,8 @@ Create a file with pinned requirements, so that users can reliably reproduce a s
 Update Docker maintenance action
 ================================
 
-Add the new release to ``.github/workflows/docker-maintenance.yml`` and update ``NEWEST_DJANGO_CA``. The
-action runs weekly and fails until the :ref:`release branch <release-branch>` is created.
+Add the new release to ``.github/workflows/docker-maintenance.yml``. The action runs weekly and fails until
+the :ref:`release branch <release-branch>` is created.
 
 Changelog
 =========
