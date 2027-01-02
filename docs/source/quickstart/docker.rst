@@ -130,19 +130,22 @@ want to use:
 Tag                                                  Description
 ==================================================== ========================================================
 mathiasertl/django-ca                                Latest version. Updated weekly.
+mathiasertl/django-ca:|last-minor-version|           Newest patch release of a minor version. Updated weekly.
 mathiasertl/django-ca:|last-version|                 Specific version. Updated weekly.
 mathiasertl/django-ca:|last-version|-YYYYMMDD        Specific version. Immutable.
 ==================================================== ========================================================
 
 If you rather want to use the images on GitHub Container registry, prefix image tags with ``ghcr.io/``:
 
+* ghcr.io/mathiasertl/django-ca:|last-minor-version|
 * ghcr.io/mathiasertl/django-ca:|last-version|
 * ghcr.io/mathiasertl/django-ca:|last-version|-YYYYMMDD
 * ...
 
 .. versionchanged:: 4.0.0
 
-   Alpine-based images are no longer published.
+   * Alpine-based images are no longer published.
+   * Tags for minor versions (e.g. "3.3") were added.
 
 .. versionchanged:: 2.5.0
 

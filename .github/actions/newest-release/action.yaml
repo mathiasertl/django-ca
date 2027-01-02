@@ -1,9 +1,12 @@
 name: Get newest release
-description: "Determine the newest release based on git tags. Requires a checkout with `fetch-depth: 0`."
+description: "Determine the newest releases based on git tags. Requires a checkout with `fetch-depth: 0`."
 outputs:
   version:
     value: ${{ steps.newest-release.outputs.version }}
     description: "The newest release, ignoring pre-releases"
+  minor-tags:
+    value: ${{ steps.newest-release.outputs.minor-tags }}
+    description: 'JSON object mapping the newest patch releases to their minor version, e.g. {"3.2.1": "3.2"}'
 runs:
   using: "composite"
   steps:
@@ -11,5 +14,11 @@ runs:
       id: newest-release
       shell: bash
       run: |
-        VERSION=$(git tag --list | grep -xE '[0-9]+\.[0-9]+\.[0-9]+' | sort -V | tail -n 1)
-        echo "version=$VERSION" | tee -a "$GITHUB_OUTPUT"
+        RELEASES=$(git tag --list | grep -xE '[0-9]+\.[0-9]+\.[0-9]+' | sort -V)
+        echo "version=$(tail -n 1 <<< "$RELEASES")" | tee -a "$GITHUB_OUTPUT"
+
+        # Releases are sorted, so the newest patch release is the last one for each minor version.
+        MINOR_TAGS=$(jq -Rnc '
+          reduce inputs as $release ({}; .[$release | sub("\\.[0-9]+$"; "")] = $release) | with_entries({key: .value, value: .key})
+        ' <<< "$RELEASES")
+        echo "minor-tags=$MINOR_TAGS" | tee -a "$GITHUB_OUTPUT"

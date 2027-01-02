@@ -108,7 +108,8 @@ class Command(DevCommand):
             if latest and not suffix:
                 tags.insert(0, "latest")
             if updated:
-                tags.append(f"{version}{suffix}-YYYYMMDD")
+                minor_version = version.rpartition(".")[0]
+                tags = [*tags, f"{minor_version}{suffix}", f"{version}{suffix}-YYYYMMDD"]
             tag_list = ", ".join(f"`{tag}`" for tag in tags)
             lines.append(f"* {tag_list} ([{dockerfile}]({GITHUB_URL}/blob/{version}/{dockerfile}))")
         return lines

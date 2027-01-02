@@ -212,6 +212,7 @@ intersphinx_mapping = {
 
 rst_epilog = f"""
 .. |last-version| replace:: {last_version}
+.. |last-minor-version| replace:: {last_version.rpartition(".")[0]}
 .. |minimum-python| replace:: {config.PYTHON_RELEASES[0]}
 .. |uv-version| replace:: {config.UV}
 .. |Certificate| replace:: :py:class:`~django_ca.models.Certificate`

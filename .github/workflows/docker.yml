@@ -23,6 +23,7 @@ jobs:
     outputs:
       django-ca-version: ${{ steps.django-ca-version.outputs.DJANGO_CA_VERSION }}
       newest-release: ${{ steps.newest-release.outputs.version }}
+      minor-tags: ${{ steps.newest-release.outputs.minor-tags }}
     steps:
       - name: Acquire sources
         uses: actions/checkout@v7.0.1
@@ -137,6 +138,8 @@ jobs:
           version: ${{ env.DJANGO_CA_VERSION }}
           # Build `latest` flavor only for the newest release, not for pre-releases or patches to older releases
           latest: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name == needs.calc-version.outputs.newest-release }}
+          # Add a tag for the minor version (e.g. `3.2`) if this is the newest patch release
+          minor-tag: ${{ startsWith(github.ref, 'refs/tags/') && fromJSON(needs.calc-version.outputs.minor-tags)[github.ref_name] || '' }}
           add-date-suffix: ${{ startsWith(github.ref, 'refs/tags/') }}
 
   upload:

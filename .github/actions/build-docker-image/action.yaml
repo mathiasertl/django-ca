@@ -15,6 +15,10 @@ inputs:
     description: "True to build the `latest` flavor"
     required: true
     default: "false"
+  minor-tag:
+    description: "Additional tag for the minor version, e.g. `3.2`. Not added if empty."
+    required: false
+    default: ""
   push:
     description: "True to push the image to GitHub Container Registry."
     required: true
@@ -57,6 +61,7 @@ runs:
         tags: |
           type=raw,enable=true,value=${{ inputs.version }}
           type=raw,enable=${{ inputs.add-date-suffix }},value=${{ inputs.version }}-{{date 'YYYYMMDD'}}
+          type=raw,enable=${{ inputs.minor-tag != '' }},value=${{ inputs.minor-tag }}
         flavor: |
           latest=${{ inputs.latest }}
 

@@ -27,6 +27,7 @@ jobs:
       contents: read
     outputs:
       version: ${{ steps.newest-release.outputs.version }}
+      minor-tags: ${{ steps.newest-release.outputs.minor-tags }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -45,6 +46,10 @@ jobs:
     environment:
       name: Docker Hub
       url: https://hub.docker.com/r/mathiasertl/django-ca
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}
+      # Minor version (e.g. `3.2`), or empty if this is not the newest patch release
+      MINOR_TAG: ${{ fromJSON(needs.newest-release.outputs.minor-tags)[matrix.version] }}
     permissions:
       contents: read
       packages: write
@@ -78,13 +83,25 @@ jobs:
           add-date-suffix: true
           latest: ${{ matrix.version == needs.newest-release.outputs.version }}
 
+      # NOTE: Actions are from the release branch and may not support tags for minor versions, so add them here.
+      - id: tags
+        name: Add tag for minor version (Debian variant)
+        env:
+          TAGS: ${{ steps.build-and-upload.outputs.tags }}
+        run: |
+          if [ -n "$MINOR_TAG" ]; then
+            docker buildx imagetools create --tag "$IMAGE:$MINOR_TAG" "$IMAGE:${{ matrix.version }}"
+            TAGS="$TAGS"$'\n'"$IMAGE:$MINOR_TAG"
+          fi
+          printf 'tags<<EOF\n%s\nEOF\n' "$TAGS" | tee -a "$GITHUB_OUTPUT"
+
       - id: upload-to-dockerhub
         name: Upload image to Docker Hub (Debian variant)
         uses: ./.github/actions/push-to-dockerhub
         with:
           docker-hub-username: ${{ secrets.DOCKER_HUB_USERNAME }}
           docker-hub-token: ${{ secrets.DOCKER_HUB_TOKEN }}
-          tags: ${{ steps.build-and-upload.outputs.tags }}
+          tags: ${{ steps.tags.outputs.tags }}
 
       # Alpine-based images were dropped in 4.0.0, so only older release branches still have this file. Remove
       # the steps for this variant once 3.3.0 is no longer updated.
@@ -100,6 +117,18 @@ jobs:
           add-date-suffix: true
           dockerfile: Dockerfile.alpine
 
+      - id: tags-alpine
+        name: Add tag for minor version (Alpine variant)
+        if: ${{ hashFiles('Dockerfile.alpine') != '' }}
+        env:
+          TAGS: ${{ steps.build-and-upload-alpine.outputs.tags }}
+        run: |
+          if [ -n "$MINOR_TAG" ]; then
+            docker buildx imagetools create --tag "$IMAGE:$MINOR_TAG-alpine" "$IMAGE:${{ matrix.version }}-alpine"
+            TAGS="$TAGS"$'\n'"$IMAGE:$MINOR_TAG-alpine"
+          fi
+          printf 'tags<<EOF\n%s\nEOF\n' "$TAGS" | tee -a "$GITHUB_OUTPUT"
+
       - id: upload-to-dockerhub-alpine
         name: Upload image to Docker Hub (Alpine variant)
         if: ${{ hashFiles('Dockerfile.alpine') != '' }}
@@ -107,4 +136,28 @@ jobs:
         with:
           docker-hub-username: ${{ secrets.DOCKER_HUB_USERNAME }}
           docker-hub-token: ${{ secrets.DOCKER_HUB_TOKEN }}
-          tags: ${{ steps.build-and-upload-alpine.outputs.tags }}
+          tags: ${{ steps.tags-alpine.outputs.tags }}
+
+  check-versions:
+    name: Check for outdated versions
+    # Run even if a build failed. This is a separate job, as a failure in `build` would cancel other builds.
+    if: ${{ !cancelled() && needs.newest-release.result == 'success' }}
+    runs-on: ubuntu-latest
+    needs:
+      - newest-release
+      - build
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Check that only the newest patch releases are updated
+        env:
+          MINOR_TAGS: ${{ needs.newest-release.outputs.minor-tags }}
+        run: |
+          # Older patch releases do not get the `latest` tag or the tag for the minor version.
+          OUTDATED=$(yq -o json '.jobs.build.strategy.matrix.version' .github/workflows/docker-maintenance.yml | \
+            jq -r --argjson newest "$MINOR_TAGS" '.[] | select($newest[.] == null)')
+          if [ -n "$OUTDATED" ]; then
+            echo "::error::Not the newest patch release, update the matrix:" $OUTDATED
+            exit 1
+          fi
