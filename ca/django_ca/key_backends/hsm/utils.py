@@ -14,7 +14,7 @@
 """Utility functions for HSMs."""
 
 import pkcs11
-from pkcs11 import Attribute, KeyType, ObjectClass
+from pkcs11 import Attribute, KeyType, MLDSAParameterSet, ObjectClass
 from pkcs11.util.ec import encode_named_curve_parameters
 
 from asn1crypto.algos import SignedDigestAlgorithmId
@@ -71,4 +71,36 @@ def decode_eddsa_public_key(
         Attribute.CLASS: ObjectClass.PUBLIC_KEY,
         Attribute.EC_PARAMS: encode_named_curve_parameters(SignedDigestAlgorithmId(asn1.algorithm).dotted),
         Attribute.EC_POINT: ecpoint,
+    }
+
+
+def decode_mldsa_private_key(
+    seed: bytes, parameter_set: MLDSAParameterSet
+) -> dict[pkcs11.Attribute, str | int | bytes]:
+    """Convert the seed of an ML-DSA private key into a dictionary for ``pkcs11.Session.create_object``.
+
+    The HSM has to derive the expanded key from the seed, as cryptography does not support expanded keys.
+    """
+    return {
+        Attribute.KEY_TYPE: KeyType.ML_DSA,
+        Attribute.CLASS: ObjectClass.PRIVATE_KEY,
+        Attribute.PARAMETER_SET: parameter_set,
+        Attribute.SEED: seed,
+        Attribute.SIGN: True,
+        # The defaults for these attributes depend on the token.
+        Attribute.SENSITIVE: True,
+        Attribute.EXTRACTABLE: False,
+    }
+
+
+def decode_mldsa_public_key(
+    public_key: bytes, parameter_set: MLDSAParameterSet
+) -> dict[pkcs11.Attribute, str | int | bytes]:
+    """Convert a raw ML-DSA public key into a dictionary for ``pkcs11.Session.create_object``."""
+    return {
+        Attribute.KEY_TYPE: KeyType.ML_DSA,
+        Attribute.CLASS: ObjectClass.PUBLIC_KEY,
+        Attribute.PARAMETER_SET: parameter_set,
+        Attribute.VALUE: public_key,
+        Attribute.VERIFY: True,
     }

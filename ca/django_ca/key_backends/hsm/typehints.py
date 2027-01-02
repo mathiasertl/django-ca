@@ -15,4 +15,6 @@
 
 from typing import Literal
 
-SupportedKeyType = Literal["RSA", "EC", "Ed25519", "Ed448"]
+from django_ca.typehints import MLDSAKeyType
+
+SupportedKeyType = Literal["RSA", "EC", "Ed25519", "Ed448"] | MLDSAKeyType

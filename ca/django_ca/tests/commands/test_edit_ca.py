@@ -196,29 +196,29 @@ def test_ocsp_responder_arguments(root: CertificateAuthority, settings: Settings
     assert root.ocsp_response_validity == 3600
 
 
-def test_key_type_not_supported_by_ocsp_key_backend(mldsa_ca: CertificateAuthority) -> None:
+def test_key_type_not_supported_by_ocsp_key_backend(dsa: CertificateAuthority) -> None:
     """Test selecting an OCSP key backend that does not support the key type of the CA."""
-    msg = rf"^{mldsa_ca.key_type}: Key type not supported by hsm OCSP key backend\.$"
+    msg = rf"^{dsa.key_type}: Key type not supported by hsm OCSP key backend\.$"
     with assert_command_error(msg):
-        edit_ca(mldsa_ca, ocsp_key_backend="hsm", website=WEBSITE)
+        edit_ca(dsa, ocsp_key_backend="hsm", website=WEBSITE)
 
-    mldsa_ca.refresh_from_db()
-    assert mldsa_ca.ocsp_key_backend_alias == "default"
-    assert mldsa_ca.website == ""
+    dsa.refresh_from_db()
+    assert dsa.ocsp_key_backend_alias == "default"
+    assert dsa.website == ""
 
 
-def test_edit_ca_with_unsupported_ocsp_key_backend(mldsa_ca: CertificateAuthority) -> None:
+def test_edit_ca_with_unsupported_ocsp_key_backend(dsa: CertificateAuthority) -> None:
     """Test that a CA that already uses an unsupported OCSP key backend can still be edited."""
-    mldsa_ca.ocsp_key_backend_alias = "hsm"
-    mldsa_ca.save()
+    dsa.ocsp_key_backend_alias = "hsm"
+    dsa.save()
 
-    edit_ca(mldsa_ca, enabled=False)
-    assert mldsa_ca.enabled is False
-    assert mldsa_ca.ocsp_key_backend_alias == "hsm"
+    edit_ca(dsa, enabled=False)
+    assert dsa.enabled is False
+    assert dsa.ocsp_key_backend_alias == "hsm"
 
     # The CA can be switched to a supported backend.
-    edit_ca(mldsa_ca, ocsp_key_backend="db")
-    assert mldsa_ca.ocsp_key_backend_alias == "db"
+    edit_ca(dsa, ocsp_key_backend="db")
+    assert dsa.ocsp_key_backend_alias == "db"
 
 
 @pytest.mark.parametrize(

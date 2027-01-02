@@ -15,7 +15,7 @@
 
 from collections.abc import Sequence
 from datetime import datetime
-from typing import TYPE_CHECKING, Any, Final
+from typing import TYPE_CHECKING, Any, Final, cast
 
 import pkcs11
 from pkcs11 import Session
@@ -24,7 +24,7 @@ from pkcs11.util.rsa import decode_rsa_private_key, decode_rsa_public_key
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import ec, ed448, ed25519, rsa
+from cryptography.hazmat.primitives.asymmetric import ec, ed448, ed25519, mldsa, rsa
 from cryptography.hazmat.primitives.asymmetric.padding import AsymmetricPadding
 from cryptography.hazmat.primitives.asymmetric.types import (
     CertificateIssuerPrivateKeyTypes,
@@ -37,13 +37,7 @@ from django.core.management import CommandError
 from django_ca import constants
 from django_ca.conf import model_settings
 from django_ca.key_backends import KeyBackend
-from django_ca.key_backends.hsm.keys import (
-    PKCS11Ed448PrivateKey,
-    PKCS11Ed25519PrivateKey,
-    PKCS11EllipticCurvePrivateKey,
-    PKCS11PrivateKeyTypes,
-    PKCS11RSAPrivateKey,
-)
+from django_ca.key_backends.hsm.keys import MLDSA_PARAMETER_SETS, PKCS11PrivateKeyTypes
 from django_ca.key_backends.hsm.mixins import SUPPORTED_KEY_TYPES, HSMKeyBackendMixin
 from django_ca.key_backends.hsm.models import (
     HSMCreatePrivateKeyOptions,
@@ -51,16 +45,22 @@ from django_ca.key_backends.hsm.models import (
     HSMUsePrivateKeyOptions,
 )
 from django_ca.key_backends.hsm.typehints import SupportedKeyType
-from django_ca.key_backends.hsm.utils import decode_eddsa_private_key, decode_eddsa_public_key
+from django_ca.key_backends.hsm.utils import (
+    decode_eddsa_private_key,
+    decode_eddsa_public_key,
+    decode_mldsa_private_key,
+    decode_mldsa_public_key,
+)
 from django_ca.typehints import (
     ArgumentGroup,
     CertificateExtension,
     EllipticCurveName,
+    MLDSAKeyType,
     ParsableKeyType,
     SignatureHashAlgorithm,
     SignatureHashAlgorithmName,
 )
-from django_ca.utils import get_cert_builder, int_to_hex
+from django_ca.utils import get_cert_builder, get_private_key_type, int_to_hex
 
 if TYPE_CHECKING:
     from django_ca.models import CertificateAuthority
@@ -138,20 +138,7 @@ class HSMBackend(
         return so_pin, user_pin
 
     def _get_private_key(self, ca: "CertificateAuthority", session: Session) -> PKCS11PrivateKeyTypes:
-        key_id: str = ca.key_backend_options["key_id"]
-        key_label: str = ca.key_backend_options["key_label"]
-        key_type: SupportedKeyType = ca.key_backend_options["key_type"]
-
-        if key_type == "RSA":
-            return PKCS11RSAPrivateKey(session, key_id, key_label)
-        if key_type == "Ed448":
-            return PKCS11Ed448PrivateKey(session, key_id, key_label)
-        if key_type == "Ed25519":
-            return PKCS11Ed25519PrivateKey(session, key_id, key_label)
-        if key_type == "EC":
-            return PKCS11EllipticCurvePrivateKey(session, key_id, key_label)
-
-        raise ValueError(f"{key_type}: Unsupported key type.")
+        return self._load_private_key(session, ca.key_backend_options)
 
     def add_create_private_key_arguments(self, group: ArgumentGroup) -> None:
         self._add_key_label_argument(group)
@@ -339,6 +326,14 @@ class HSMBackend(
                 serialization.Encoding.DER, format=serialization.PublicFormat.SubjectPublicKeyInfo
             )
             pub_attrs = decode_eddsa_public_key(pub_der)
+        elif isinstance(key, mldsa.MLDSA44PrivateKey | mldsa.MLDSA65PrivateKey | mldsa.MLDSA87PrivateKey):
+            key_type = cast(MLDSAKeyType, get_private_key_type(key))
+            parameter_set = MLDSA_PARAMETER_SETS[key_type]
+            key_attrs = decode_mldsa_private_key(key.private_bytes_raw(), parameter_set)
+            pub_raw = public_key.public_bytes(
+                serialization.Encoding.Raw, format=serialization.PublicFormat.Raw
+            )
+            pub_attrs = decode_mldsa_public_key(pub_raw, parameter_set)
         else:
             raise ValueError(f"{key}: Importing a key of this type is not supported.")
 
@@ -352,8 +347,17 @@ class HSMBackend(
         pub_attrs.update(shared_attrs)
 
         with self.session(so_pin=options.so_pin, user_pin=options.user_pin, rw=True) as session:
-            session.create_object(key_attrs)
-            session.create_object(pub_attrs)
+            try:
+                session.create_object(key_attrs)
+                session.create_object(pub_attrs)
+            except (
+                pkcs11.AttributeTypeInvalid,
+                pkcs11.AttributeValueInvalid,
+                pkcs11.TemplateIncomplete,
+                pkcs11.TemplateInconsistent,
+            ) as ex:
+                # E.g. SoftHSM 2.6.1 does not know ML-DSA keys, newer versions do not accept just the seed.
+                raise ValueError(f"The HSM does not support importing this {key_type} key.") from ex
 
         ca.key_backend_options = {"key_id": key_id, "key_label": options.key_label, "key_type": key_type}
 

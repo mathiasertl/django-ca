@@ -2,6 +2,10 @@
 4.0.0 (TBR)
 ###########
 
+* The :ref:`HSM backend <hsm_backend>` and the :ref:`HSM OCSP key backend <key_backends_ocsp_hsm_backend>` now
+  support :ref:`ML-DSA keys <cli_cas_ml_dsa>` if your HSM supports them (fixes `#334
+  <https://github.com/mathiasertl/django-ca/issues/334>`_).
+
 ********
 Settings
 ********
@@ -134,6 +138,7 @@ Dependencies
   <https://github.com/mathiasertl/django-ca/issues/359>`_).
 * **BACKWARDS INCOMPATIBLE:** Dropped support for ``pydantic~=2.13.0`` (fixes `#359
   <https://github.com/mathiasertl/django-ca/issues/359>`_).
+* The ``hsm`` extra now requires ``python-pkcs11>=0.9.5``.
 
 *******************
 Deprecation notices
