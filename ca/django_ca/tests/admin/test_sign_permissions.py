@@ -11,11 +11,13 @@
 # You should have received a copy of the GNU General Public License along with django-ca. If not, see
 # <http://www.gnu.org/licenses/>.
 
-"""Test permissions required for signing certificates in the admin interface."""
+"""Test who can sign certificates with which certificate authority in the admin interface."""
 
 # pylint: disable=redefined-outer-name  # several fixtures are defined here
 
+from datetime import timedelta
 from http import HTTPStatus
+from typing import Any
 
 from django.contrib.auth.models import Permission
 from django.test import Client
@@ -28,7 +30,7 @@ from django_ca.models import Certificate, CertificateAuthority
 from django_ca.tests.admin.test_add_cert import CSR, form_data
 from django_ca.tests.base.assertions import assert_create_cert_signals
 from django_ca.tests.base.constants import TIMESTAMPS
-from django_ca.tests.base.typehints import User
+from django_ca.tests.base.typehints import HttpResponse, User
 
 HOSTNAME = "permissions.example.com"
 
@@ -49,6 +51,15 @@ def add_permissions(user: User, *codenames: str) -> None:
     permissions = Permission.objects.filter(content_type__app_label="django_ca", codename__in=codenames)
     assert len(permissions) == len(codenames)
     user.user_permissions.add(*permissions)
+
+
+def assert_invalid_ca(response: HttpResponse) -> None:
+    """Assert that the form was rejected because of the selected CA, and that nothing was signed."""
+    assert response.status_code == HTTPStatus.OK
+    assert response.context["adminform"].form.errors == {
+        "ca": ["Select a valid choice. That choice is not one of the available choices."]
+    }
+    assert not Certificate.objects.filter(cn=HOSTNAME).exists()
 
 
 @pytest.mark.parametrize(
@@ -82,3 +93,33 @@ def test_sufficient_permissions(
         response = staff_client.post(url, data=form_data(CSR, usable_root, HOSTNAME))
     assertRedirects(response, Certificate.admin_changelist_url)
     assert Certificate.objects.get(cn=HOSTNAME).ca == usable_root
+
+
+@pytest.mark.usefixtures("usable_ec")  # requests are always forbidden if no CA is usable
+@pytest.mark.parametrize(
+    "attributes",
+    (
+        {"enabled": False},
+        {"not_before": TIMESTAMPS["everything_valid"] + timedelta(days=1)},
+        {"not_after": TIMESTAMPS["everything_valid"] - timedelta(minutes=1)},
+    ),
+)
+def test_unusable_certificate_authority(
+    admin_client: Client, usable_root: CertificateAuthority, url: str, attributes: dict[str, Any]
+) -> None:
+    """Test that CAs that are disabled or not currently valid cannot be used, even if the key is available."""
+    data = form_data(CSR, usable_root, HOSTNAME)
+    CertificateAuthority.objects.filter(pk=usable_root.pk).update(**attributes)
+
+    with assert_create_cert_signals(False, False):
+        response = admin_client.post(url, data=data)
+    assert_invalid_ca(response)
+
+
+def test_unknown_certificate_authority(
+    admin_client: Client, usable_root: CertificateAuthority, url: str
+) -> None:
+    """Test submitting the ID of a CA that does not exist."""
+    with assert_create_cert_signals(False, False):
+        response = admin_client.post(url, data={**form_data(CSR, usable_root, HOSTNAME), "ca": 0})
+    assert_invalid_ca(response)

@@ -179,11 +179,16 @@ class CreateCertificateBaseForm(CertificateModelForm):
 
         # Set choices, so we can filter out CAs where the private key does not exist locally
         field = cast("forms.ModelChoiceField[CertificateAuthority]", self.fields["ca"])
-        qs = cast(CertificateAuthorityQuerySet, field.queryset)
+        qs = cast(CertificateAuthorityQuerySet, field.queryset).usable()
+
+        # Submitted values are validated against the queryset and not the choices, so it must not include CAs
+        # that are disabled or not currently valid.
+        field.queryset = qs
+
         # NOTE: field.initial is set in admin
         field.choices = [
             (field.prepare_value(ca), field.label_from_instance(ca))
-            for ca in qs.usable().preferred_order()
+            for ca in qs.preferred_order()
             if ca.is_usable()
         ]
 
@@ -215,8 +220,12 @@ class CreateCertificateBaseForm(CertificateModelForm):
         if data is None:  # pragma: no cover
             return data
 
+        # The CA is not set if it is not a valid choice. The checks below all require it.
+        ca: CertificateAuthority | None = data.get("ca")
+        if ca is None:
+            return data
+
         expires = data.get("not_after")
-        ca: CertificateAuthority = data["ca"]
         subject = cast(x509.Name | None, data.get("subject"))
         algorithm = cast(hashes.HashAlgorithm | None, data.get("algorithm"))
         subject_alternative_name = data.get("subject_alternative_name", (None, False))
