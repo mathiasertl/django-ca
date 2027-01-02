@@ -89,7 +89,7 @@ RUN --mount=target=/var/lib/apt/lists,type=cache,sharing=locked \
 
 # Install additional requirements for testing:
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --all-extras --no-default-groups  --group dev
+    uv sync --all-extras --no-default-groups --group dev --group DjangoLTS
 
 # Copy sources (doctests are run by test suite, CA files are used in tests)
 COPY ca/ ca/
