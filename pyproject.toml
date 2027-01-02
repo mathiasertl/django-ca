@@ -195,16 +195,25 @@ fallback-version = "0.0.0"
 raw-options = { local_scheme = "no-local-version" }
 
 [tool.hatch.build.targets.sdist]
+# Include what is needed to build, test, document or deploy a release without git (e.g. by Linux distributions),
+# but not files that are only used when developing django-ca itself.
 exclude = [
+    ".claude/",
+    ".dockerignore",
+    ".editorconfig",
     ".env.example",
     ".github",
+    ".opencode/",
     ".pre-commit-config.yaml",
     ".readthedocs.yaml",
     ".stunnel4*",
+    "/stubs/",
+    "AGENTS.md",
     "Dockerfile*",
     "compose.yaml",
     "dev.py",
     "devscripts/",
+    "opencode.json",
     "tox.ini",
 ]
 
