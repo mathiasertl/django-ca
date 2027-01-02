@@ -134,8 +134,8 @@ bundled third-party Docker images.
 ==================================================================================== ===== ========== ========
 Version                                                                              Redis PostgreSQL NGINX
 ==================================================================================== ===== ========== ========
-`3.3.0 <https://github.com/mathiasertl/django-ca/blob/3.3.0/compose.yaml>`_          8     16         **1.30**
-`3.2.0 <https://github.com/mathiasertl/django-ca/blob/3.2.0/compose.yaml>`_          8     16         1.28
+`3.3.1 <https://github.com/mathiasertl/django-ca/blob/3.3.1/compose.yaml>`_          8     16         **1.30**
+`3.2.1 <https://github.com/mathiasertl/django-ca/blob/3.2.1/compose.yaml>`_          8     16         1.28
 `3.1.0 <https://github.com/mathiasertl/django-ca/blob/3.1.0/compose.yaml>`_          8     16         1.28
 `3.0.0 <https://github.com/mathiasertl/django-ca/blob/3.0.0/compose.yaml>`_          8     16         1.28
 `2.5.0 <https://github.com/mathiasertl/django-ca/blob/2.5.0/compose.yaml>`_          **8** 16         **1.28**
