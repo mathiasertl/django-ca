@@ -1,0 +1,33 @@
+name: Update description on Docker Hub
+description: "Update the description on Docker Hub. Requires a checkout with `fetch-depth: 0`."
+inputs:
+  docker-hub-username:
+    description: 'Docker Hub username'
+    required: true
+  docker-hub-token:
+    description: 'Docker Hub token with permissions to read, write and delete'
+    required: true
+runs:
+  using: "composite"
+  steps:
+    - name: Setup Python
+      uses: actions/setup-python@v7.1.0
+      with:
+        python-version: "3.15"
+        architecture: x64
+
+    - name: Install uv
+      uses: astral-sh/setup-uv@v10.4.2
+      with:
+        enable-cache: false
+
+    - name: Install dependencies
+      shell: bash
+      run: uv sync --no-default-groups --group dev
+
+    - name: Update description
+      shell: bash
+      env:
+        DOCKER_HUB_USERNAME: ${{ inputs.docker-hub-username }}
+        DOCKER_HUB_TOKEN: ${{ inputs.docker-hub-token }}
+      run: uv run python dev.py docker-hub-description --upload

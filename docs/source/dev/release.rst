@@ -122,10 +122,21 @@ The release script will:
 * Create a new signed git tag.
 * Push the git tag. This **immediately publishes the release** on PyPI, Docker Hub and GitHub.
 
-Update Docker Hub
-=================
+Check Docker Hub
+================
 
-* Update `Docker Hub <https://hub.docker.com/r/mathiasertl/django-ca>`_.
+The description on `Docker Hub <https://hub.docker.com/r/mathiasertl/django-ca>`_ is generated from
+``README.md`` and updated after the images were uploaded, and again by the weekly update of Docker images. If
+this fails, the workflow still succeeds, so check that the new release is listed. To update the description
+manually::
+
+   $ git fetch origin --tags
+   $ export DOCKER_HUB_USERNAME=... DOCKER_HUB_TOKEN=...
+   $ ./dev.py docker-hub-description            # only show the description
+   $ ./dev.py docker-hub-description --upload
+
+The token must have permissions to read, write and delete. GitHub Actions use the token in the ``Docker Hub
+management`` environment, which is only available to tags and the ``main`` branch.
 
 .. _release-branch:
 

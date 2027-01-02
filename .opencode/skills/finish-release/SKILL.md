@@ -35,7 +35,14 @@ for image in docker.io/mathiasertl/django-ca ghcr.io/mathiasertl/django-ca; do
 done
 ```
 
-Remind the user to update the description on Docker Hub, if necessary.
+The description on Docker Hub is updated by the `update-description` job in `docker.yml`. If it fails, the workflow
+still succeeds, so check that the description lists the new release:
+
+```bash
+curl -s https://hub.docker.com/v2/repositories/mathiasertl/django-ca/ | jq -r .full_description | grep '`latest`'
+```
+
+If it does not, remind the user to update it manually, see "Check Docker Hub" in `docs/source/dev/release.rst`.
 
 ## 2. Create the release branch
 

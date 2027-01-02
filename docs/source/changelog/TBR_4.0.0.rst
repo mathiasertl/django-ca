@@ -190,6 +190,9 @@ Docker images
   ``gunicorn.sh``   ``django-ca-gunicorn``
   ================= ========================
 
+* The description on `Docker Hub <https://hub.docker.com/r/mathiasertl/django-ca>`__ is now updated
+  automatically and lists all available tags (fixes `#389
+  <https://github.com/mathiasertl/django-ca/issues/389>`__).
 * Add tags for minor versions, e.g. ``mathiasertl/django-ca:4.0``. They always refer to the newest patch
   release (see `#389 <https://github.com/mathiasertl/django-ca/issues/389>`__).
 * The ``latest`` tag is now only set for the newest release. Previously, it was also set for pre-releases and

@@ -161,3 +161,25 @@ jobs:
             echo "::error::Not the newest patch release, update the matrix:" $OUTDATED
             exit 1
           fi
+
+  update-description:
+    name: Update description on Docker Hub
+    runs-on: ubuntu-latest
+    needs:
+      - build
+    # The description can also be updated manually, so do not mark the whole workflow as failed.
+    continue-on-error: true
+    # This environment has a token with more permissions, it is not required for uploading images.
+    environment:
+      name: Docker Hub management
+      url: https://hub.docker.com/r/mathiasertl/django-ca
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/update-docker-hub-description
+        with:
+          docker-hub-username: ${{ secrets.DOCKER_HUB_USERNAME }}
+          docker-hub-token: ${{ secrets.DOCKER_HUB_TOKEN }}
