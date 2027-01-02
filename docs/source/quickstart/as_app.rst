@@ -72,6 +72,81 @@ To install django-ca with one or more extras, use the regular pip syntax:
 
    user@host:~$ pip install django-ca[celery,redis]
 
+.. _quickstart-as-app-verify-packages:
+
+Verify packages
+===============
+
+For advanced security requirements, you can verify that a package was built from the **django-ca** source code
+by the GitHub workflow that publishes releases. This is optional and not required for a regular installation.
+
+The examples below verify version 3.3.0 and use `uv <https://docs.astral.sh/uv/>`_ to run the required tools.
+Start by downloading the package without installing it:
+
+.. code-block:: console
+
+   user@host:~$ pip download --no-deps django-ca==3.3.0
+
+Once verified, pass the downloaded file to :command:`pip install` to make sure that you install the same file.
+
+Attestations on PyPI
+--------------------
+
+Packages on PyPI have `attestations <https://docs.pypi.org/attestations/>`_ that link them to the GitHub
+repository that published them. Use `pypi-attestations <https://pypi.org/project/pypi-attestations/>`_ to verify
+them:
+
+.. code-block:: console
+
+   user@host:~$ uvx pypi-attestations verify pypi \
+   >     --repository https://github.com/mathiasertl/django-ca \
+   >     django_ca-3.3.0-py3-none-any.whl
+   OK: django_ca-3.3.0-py3-none-any.whl
+
+Signatures on GitHub
+--------------------
+
+`GitHub releases <https://github.com/mathiasertl/django-ca/releases>`_ include the same packages, together
+with signatures created with `Sigstore <https://www.sigstore.dev/>`_. Download the signature (the file ending
+in ``.sigstore.json``) to the directory with the package and verify it. The command also verifies that the
+package was built for the tag of this release:
+
+.. code-block:: console
+
+   user@host:~$ RELEASE=https://github.com/mathiasertl/django-ca/releases/download/3.3.0
+   user@host:~$ curl -LO $RELEASE/django_ca-3.3.0-py3-none-any.whl.sigstore.json
+   user@host:~$ WORKFLOW=https://github.com/mathiasertl/django-ca/.github/workflows/wheel.yml
+   user@host:~$ uvx sigstore verify identity \
+   >     --cert-identity $WORKFLOW@refs/tags/3.3.0 \
+   >     --cert-oidc-issuer https://token.actions.githubusercontent.com \
+   >     django_ca-3.3.0-py3-none-any.whl
+   OK: django_ca-3.3.0-py3-none-any.whl
+
+Reproduce the build
+-------------------
+
+Builds are reproducible: if you build a release yourself, you get exactly the same files. This requires the
+same version of `hatchling <https://pypi.org/project/hatchling/>`_, which is named in the package:
+
+.. code-block:: console
+
+   user@host:~$ unzip -p django_ca-3.3.0-py3-none-any.whl '*/WHEEL' | grep Generator
+   Generator: hatchling 1.33.0
+
+Build the package from a new clone of the repository with this version. The example uses a Python version
+provided by ``uv``, as the Python of some distributions (e.g. Fedora) compresses files differently. This leads
+to different hashes, even if the contents are the same:
+
+.. code-block:: console
+
+   user@host:~$ git clone --branch 3.3.0 https://github.com/mathiasertl/django-ca.git
+   user@host:~$ echo "hatchling==1.33.0" > constraints.txt
+   user@host:~$ uv build --managed-python --python 3.15 \
+   >     --build-constraints constraints.txt django-ca/
+   user@host:~$ sha256sum django_ca-3.3.0-py3-none-any.whl django-ca/dist/django_ca-3.3.0-py3-none-any.whl
+
+The hashes of both files should be identical.
+
 *************
 Configuration
 *************

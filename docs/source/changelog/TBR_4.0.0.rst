@@ -154,6 +154,8 @@ Python package
 * The source distribution no longer includes files that are only used when developing **django-ca** itself, such
   as type stubs and configuration for editors and AI agents (see `#375
   <https://github.com/mathiasertl/django-ca/issues/375>`_).
+* Document how to :ref:`verify Python packages <quickstart-as-app-verify-packages>` using attestations,
+  signatures and reproducible builds (see `#375 <https://github.com/mathiasertl/django-ca/issues/375>`_).
 
 Docker images
 =============
