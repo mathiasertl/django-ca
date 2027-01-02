@@ -1,17 +1,17 @@
 # django-ca
 
-![image](https://github.com/mathiasertl/django-ca/workflows/Tests/badge.svg)
-![image](https://github.com/mathiasertl/django-ca/workflows/Code%20quality/badge.svg)
-![image](https://img.shields.io/pypi/v/django-ca.svg)
-![image](https://img.shields.io/pypi/dm/django-ca.svg)
-![image](https://img.shields.io/pypi/pyversions/django-ca.svg)
-![image](https://img.shields.io/pypi/status/django-ca.svg)
-![image](https://img.shields.io/github/license/mathiasertl/django-ca)
+![Tests](https://github.com/mathiasertl/django-ca/workflows/Tests/badge.svg)
+![Code quality](https://github.com/mathiasertl/django-ca/workflows/Code%20quality/badge.svg)
+![PyPI version](https://img.shields.io/pypi/v/django-ca.svg)
+![Downloads per month](https://img.shields.io/pypi/dm/django-ca.svg)
+![Supported Python versions](https://img.shields.io/pypi/pyversions/django-ca.svg)
+![Development status](https://img.shields.io/pypi/status/django-ca.svg)
+![License](https://img.shields.io/github/license/mathiasertl/django-ca)
 
 ## About
 
 **django-ca** is a tool to manage TLS certificate authorities and easily issue and revoke certificates. It is
-based on [cryptography](https://cryptography.io/) and [Django](https://www.djangoproject.com/>). It can be
+based on [cryptography](https://cryptography.io/) and [Django](https://www.djangoproject.com/). It can be
 used as an app in an existing Django project or
 stand-alone with the basic project included. Certificates can be managed through Django's admin interface or
 via `manage.py` commands - so no webserver is needed, if you’re happy with the command-line.
