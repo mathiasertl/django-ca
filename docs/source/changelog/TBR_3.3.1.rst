@@ -13,6 +13,10 @@ Admin interface
 
   Make sure that staff users who create certificates in the admin interface have this permission. Superusers
   are not affected.
+* **Security:** Certificate authorities that are disabled or not currently valid can no longer be used for
+  creating or resigning certificates. Previously, they were only hidden from the form, but still accepted if
+  submitted (`GHSA-wh9r-8ggc-j5v5
+  <https://github.com/mathiasertl/django-ca/security/advisories/GHSA-wh9r-8ggc-j5v5>`_).
 
 ******
 ACMEv2
