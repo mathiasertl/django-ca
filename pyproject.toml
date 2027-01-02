@@ -633,6 +633,7 @@ dev = [
 ]
 dist = [
     "hatch",
+    "twine>=6.2",
 ]
 docs = [
     "doc8>=1.1.2",

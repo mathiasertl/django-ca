@@ -44,6 +44,14 @@ jobs:
           name: python-packages
           path: dist/
 
+      # Packages are checked after they are archived, so that the tools used here cannot modify them. Nothing is
+      # published if a check fails, as all other jobs depend on this job.
+      - name: Install tools for checking packages
+        run: uv sync --only-group dist
+
+      - name: Check packages
+        run: uv run twine check --strict dist/*
+
   publish-to-testpypi:
     name: Publish to test.pypi.org
 
