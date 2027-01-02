@@ -62,8 +62,8 @@ workflow fails, so do this first. It needs no issue and no pull request.
    The pins must be in `pyproject.toml`: `docker-maintenance.yml` runs `uv lock --upgrade`, so `uv.lock` alone
    does not hold any version back. Runtime dependencies are deliberately not pinned, as images must receive
    (security) updates.
-3. Reduce the matrices in `.github/workflows/` (`tests.yml`, `docker.yml`, `mariadb.yml` and `postgres.yml`) to
-   one version each: the newest Python, cryptography and pydantic, but the **LTS** version of Django.
+3. Reduce the matrices in `.github/workflows/` (`tests.yml`, `mariadb.yml` and `postgres.yml`) to one version
+   each: the newest Python, cryptography and pydantic, but the **LTS** version of Django.
 4. Check the result:
 
    ```bash

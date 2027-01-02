@@ -131,7 +131,6 @@ def check[**CheckFuncSpec](
     return errors
 
 
-# pylint: disable-next=too-many-locals
 def check_github_actions_tests(release_branch: bool) -> int:  # noqa: PLR0912
     """Check GitHub Actions."""
     errors = 0
@@ -140,7 +139,6 @@ def check_github_actions_tests(release_branch: bool) -> int:  # noqa: PLR0912
     expected_django = config.DJANGO
     expected_cryptography = config.CRYPTOGRAPHY
     expected_pydantic = config.PYDANTIC
-    expected_debian = config.DEBIAN_RELEASES
 
     # Some versions are treated differently if on a release branch
     if release_branch:
@@ -148,7 +146,6 @@ def check_github_actions_tests(release_branch: bool) -> int:  # noqa: PLR0912
         expected_django = (config.RELEASE["django-lts"],)
         expected_cryptography = (config.CRYPTOGRAPHY[-1],)
         expected_pydantic = (config.PYDANTIC[-1],)
-        expected_debian = (config.DEBIAN_RELEASES[-1],)
 
     for action_path in Path(".github", "actions").glob("*/action.yaml"):
         check_path(action_path)
@@ -169,8 +166,6 @@ def check_github_actions_tests(release_branch: bool) -> int:  # noqa: PLR0912
                         errors += simple_diff("cryptography versions", tuple(values), expected_cryptography)
                     elif key == "pydantic-version":
                         errors += simple_diff("Pydantic versions", tuple(values), expected_pydantic)
-                    elif key == "debian-version":
-                        errors += simple_diff("Debian versions", tuple(values), expected_debian)
                     elif key == "extra":
                         errors += simple_diff("Extras", tuple(values), tuple(config.EXTRAS))
                     elif key == "postgres-version":
