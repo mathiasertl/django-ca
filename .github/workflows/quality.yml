@@ -50,6 +50,9 @@ jobs:
       - name: Check license headers
         run: uv run python dev.py validate license-headers
 
+      - name: Generate description for Docker Hub
+        run: uv run python dev.py docker-hub-description --ref HEAD
+
       - name: Validate sdist/wheel
         run: |
           uv build
