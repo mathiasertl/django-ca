@@ -144,7 +144,8 @@ management`` environment, which is only available to tags and the ``main`` branc
 Create release branch
 *********************
 
-Note that the release branch solely exists to update Docker images on a regular basis:
+The release branch is used to update Docker images on a regular basis, and as the base for :ref:`patch
+releases <patch-releases>`:
 
 * Create the branch ``release/$version`` from the tag.
 * Pin linters, mypy and their dependencies to their current minor version. New versions are released
@@ -156,6 +157,67 @@ Note that the release branch solely exists to update Docker images on a regular 
 * Reduce the build matrix in ``.github/workflows/``: Run ``./dev.py validate state --release-branch`` and fix
   errors.
 * Push that branch.
+
+.. _patch-releases:
+
+**************
+Patch releases
+**************
+
+Patch releases (e.g. ``3.3.1``) are not created from ``main``, but from their own release branch. This allows
+releasing fixes for several versions, without including any other changes from ``main``.
+
+Prepare the branch
+==================
+
+* Create the branch ``release/$version`` from the previous release branch (e.g. ``release/3.3.1`` from
+  ``release/3.3.0``) and push it. The previous branch is no longer changed after that.
+* Create a pull request with the fix for ``main`` and for every release branch. Each branch has its own
+  changelog in ``docs/source/changelog/``, which must also include earlier changes in the release branch that
+  are relevant to users, such as newly supported versions of dependencies.
+* Prepare the release in every release branch:
+
+  * Rename the changelog entry to ``docs/source/changelog/<date>_<version>.rst`` and set the same date (in
+    UTC) in the title.
+  * Set the default django-ca version in :file:`compose.yaml` to the new version.
+  * Replace the row of the previous release in the table in ``docs/source/quickstart/docker_compose.rst``, and
+    update the table in ``docs/source/quickstart/as_app.rst``.
+
+Create the release
+==================
+
+:command:`./dev.py release` only works in the ``main`` branch, so create the tag manually. **Pushing the tag
+immediately publishes the release**, so make sure that all GitHub Actions for the release branch were
+successful::
+
+   $ git fetch origin
+   $ git tag -s $version -m "version $version" origin/release/$version
+   $ git push origin $version
+
+If you release several versions, the order does not matter. The ``latest`` tag of the Docker images is only
+set for the newest release, and the tag for the minor version (e.g. ``3.3``) only for its newest patch
+release.
+
+Update the main branch
+======================
+
+Create a pull request for ``main`` that:
+
+* Adds the changelog of every patch release.
+* Updates the tables in ``docs/source/quickstart/`` in the same way as in the release branch.
+* Replaces the previous versions in ``.github/workflows/docker-maintenance.yml``. Merge this before the next
+  weekly run, as the action fails if there is a newer patch release for one of its versions.
+
+Security fixes
+==============
+
+* Develop fixes in local branches. Pushing a branch or creating a pull request discloses the vulnerability, so
+  only do that when everything is ready to be released.
+* Use `security advisories <https://github.com/mathiasertl/django-ca/security/advisories>`_ instead of issues,
+  and link them in the changelog.
+* Add one range of affected versions for every patch release to the advisory (e.g. ``<= 3.2.0``, patched in
+  ``3.2.1``, and ``= 3.3.0``, patched in ``3.3.1``).
+* Publish the advisory once all patch releases are available on PyPI.
 
 ***************
 After a release
