@@ -59,8 +59,8 @@ RUN --mount=type=cache,target=/root/.cache/uv,id=django-ca-uv-debian \
 
 # Install dependencies in separate step to improve caching and build performance. See also:
 #   https://docs.astral.sh/uv/guides/integration/docker/#caching
-# NOTE: intro.rst is needed as it's referenced package.readme and resolved by uv.
-COPY docs/source/intro.rst docs/source/intro.rst
+# NOTE: README.md is needed as it's referenced in project.readme and resolved by uv.
+COPY README.md ./
 RUN --mount=type=cache,target=/root/.cache/uv,id=django-ca-uv-debian \
     --mount=type=bind,source=uv.lock,target=uv.lock \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \

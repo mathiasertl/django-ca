@@ -99,7 +99,7 @@ authors = [
 ]
 license = "GPL-3.0-or-later"
 description = "A Django app providing a TLS certificate authority."
-readme = { file = "docs/source/intro.rst", content-type = "text/x-rst" }
+readme = "README.md"
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Framework :: Django :: 5.2",
