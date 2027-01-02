@@ -416,6 +416,18 @@ def check_readthedocs() -> int:
     return errors
 
 
+def is_release_branch() -> bool:
+    """Determine if GitHub Actions runs for a release branch, or for a patch release created from one."""
+    # GITHUB_REF_NAME is the branch or tag for pushes, GITHUB_BASE_REF is the target branch for pull requests.
+    ref_name = os.environ.get("GITHUB_REF_NAME", "")
+    base_ref = os.environ.get("GITHUB_BASE_REF", "")
+    if ref_name.startswith("release/") or base_ref.startswith("release/"):
+        return True
+
+    # Patch releases (e.g. 3.3.1) are tagged in release branches, all other releases are tagged in main.
+    return os.environ.get("GITHUB_REF_TYPE") == "tag" and bool(re.fullmatch(r"\d+\.\d+\.[1-9]\d*", ref_name))
+
+
 class Command(DevCommand):
     """Class implementing the ``dev.py validate state`` command."""
 
@@ -425,10 +437,7 @@ class Command(DevCommand):
         parser.add_argument("--release-branch", action="store_true", default=False)
 
     def handle(self, args: argparse.Namespace) -> None:
-        # GITHUB_REF_NAME is the branch for pushes, GITHUB_BASE_REF is the target branch for pull requests.
-        release_branch = args.release_branch or any(
-            os.environ.get(name, "").startswith("release/") for name in ("GITHUB_REF_NAME", "GITHUB_BASE_REF")
-        )
+        release_branch = args.release_branch or is_release_branch()
 
         total_errors = check(check_github_actions_tests, release_branch)
         total_errors += check(check_tox)
