@@ -3,6 +3,7 @@ DER
 PEM
 DNS
 DSA
+reStructuredText
 RSA
 GitHub
 Parametrized
